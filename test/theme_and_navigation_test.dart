@@ -201,7 +201,7 @@ void main() {
         AppRoutes.welcome: 'Smart Commute,\nShared Journeys',
         AppRoutes.login: 'Welcome Back!',
         AppRoutes.register: 'Join Vehicle Pooling',
-        AppRoutes.home: 'Your Journey, Shared.',
+        AppRoutes.home: 'Where would you like to go?',
         AppRoutes.findRide: 'Find a Ride',
         AppRoutes.offerRide: 'Offer a Ride',
         AppRoutes.myRides: 'My Rides',

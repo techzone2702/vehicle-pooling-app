@@ -1,114 +1,142 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 
-/// The two primary action cards on the dashboard: "Offer a Ride" and "Find a Ride".
+/// Prominent primary mobility actions on the Home Screen:
+/// "Find a Ride" (primary passenger CTA) and "Offer a Ride" (distinct driver CTA).
 class MainActionCards extends StatelessWidget {
-  const MainActionCards({super.key});
+  final VoidCallback? onFindRide;
+  final VoidCallback? onOfferRide;
+
+  const MainActionCards({super.key, this.onFindRide, this.onOfferRide});
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.appColors;
-    final cardColor = Theme.of(context).colorScheme.surface;
-    final secondaryAccent = Theme.of(context).colorScheme.secondary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor = Theme.of(context).colorScheme.surface;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // If width is generous (tablet/web), render side by side; otherwise vertically stacked
-        final isWide = constraints.maxWidth > 500;
+        final isWide = constraints.maxWidth > 520;
 
-        final card1 = _buildActionCard(
-          context,
-          title: 'Offer a Ride',
-          description: 'Have empty seats? Share your journey with others.',
-          buttonText: 'Offer a Ride',
-          icon: Icons.directions_car_rounded,
-          iconColor: tokens.brandPrimary,
-          buttonBg: AppColors.primary,
-          cardBg: cardColor,
-          accentBorder: tokens.brandPrimary.withValues(alpha: 0.28),
-          badgeText: 'Driver',
-          badgeBg: tokens.primarySoft,
+        final findRideCard = _ActionCard(
+          title: 'Find a Ride',
+          description:
+              'Search available carpools heading your way and request a seat.',
+          ctaLabel: 'Find a Ride',
+          badgeText: 'Passenger',
+          icon: Icons.explore_rounded,
+          isPrimaryEmphasis: true,
+          cardBackground: isDark
+              ? tokens.primarySoft.withValues(alpha: 0.45)
+              : tokens.primarySoft.withValues(alpha: 0.55),
+          borderColor: tokens.brandPrimary.withValues(alpha: 0.45),
+          iconBg: tokens.brandPrimaryDark,
+          iconColor: Colors.white,
+          badgeBg: surfaceColor,
           badgeColor: tokens.onPrimarySoft,
-          onTap: () => Navigator.pushNamed(context, AppRoutes.offerRide),
+          onTap:
+              onFindRide ??
+              () => Navigator.pushNamed(context, AppRoutes.findRide),
         );
 
-        final card2 = _buildActionCard(
-          context,
-          title: 'Find a Ride',
-          description: 'Going somewhere? Find people travelling your way.',
-          buttonText: 'Find a Ride',
-          icon: Icons.explore_rounded,
-          iconColor: secondaryAccent,
-          buttonBg: AppColors.secondary,
-          cardBg: cardColor,
-          accentBorder: secondaryAccent.withValues(alpha: 0.28),
-          badgeText: 'Passenger',
-          badgeBg: tokens.secondarySoft,
-          badgeColor: tokens.onSecondarySoft,
-          onTap: () => Navigator.pushNamed(context, AppRoutes.findRide),
+        final offerRideCard = _ActionCard(
+          title: 'Offer a Ride',
+          description:
+              'Have empty seats? Publish your route and share commute costs.',
+          ctaLabel: 'Offer a Ride',
+          badgeText: 'Driver',
+          icon: Icons.directions_car_rounded,
+          isPrimaryEmphasis: false,
+          cardBackground: surfaceColor,
+          borderColor: tokens.border,
+          iconBg: tokens.primarySoft,
+          iconColor: tokens.brandPrimary,
+          badgeBg: tokens.surfaceSubtle,
+          badgeColor: tokens.textSecondary,
+          onTap:
+              onOfferRide ??
+              () => Navigator.pushNamed(context, AppRoutes.offerRide),
         );
 
         if (isWide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: card1),
-              const SizedBox(width: AppConstants.defaultPadding),
-              Expanded(child: card2),
-            ],
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: findRideCard),
+                const SizedBox(width: AppConstants.defaultPadding),
+                Expanded(child: offerRideCard),
+              ],
+            ),
           );
         }
 
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            card1,
-            const SizedBox(height: AppConstants.defaultPadding),
-            card2,
+            findRideCard,
+            const SizedBox(height: AppConstants.spaceMd),
+            offerRideCard,
           ],
         );
       },
     );
   }
+}
 
-  Widget _buildActionCard(
-    BuildContext context, {
-    required String title,
-    required String description,
-    required String buttonText,
-    required IconData icon,
-    required Color iconColor,
-    required Color buttonBg,
-    required Color cardBg,
-    required Color accentBorder,
-    required String badgeText,
-    required Color badgeBg,
-    required Color badgeColor,
-    required VoidCallback onTap,
-  }) {
+class _ActionCard extends StatelessWidget {
+  final String title;
+  final String description;
+  final String ctaLabel;
+  final String badgeText;
+  final IconData icon;
+  final bool isPrimaryEmphasis;
+  final Color cardBackground;
+  final Color borderColor;
+  final Color iconBg;
+  final Color iconColor;
+  final Color badgeBg;
+  final Color badgeColor;
+  final VoidCallback onTap;
+
+  const _ActionCard({
+    required this.title,
+    required this.description,
+    required this.ctaLabel,
+    required this.badgeText,
+    required this.icon,
+    required this.isPrimaryEmphasis,
+    required this.cardBackground,
+    required this.borderColor,
+    required this.iconBg,
+    required this.iconColor,
+    required this.badgeBg,
+    required this.badgeColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.appColors;
 
     return Material(
-      color: Colors.transparent,
+      color: cardBackground,
+      borderRadius: BorderRadius.circular(AppConstants.radiusLg),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppConstants.radiusLg),
         child: Container(
           padding: const EdgeInsets.all(AppConstants.defaultPadding),
           decoration: BoxDecoration(
-            color: cardBg,
             borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-            border: Border.all(color: accentBorder, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.shadow,
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(
+              color: borderColor,
+              width: isPrimaryEmphasis ? 1.5 : 1.0,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,30 +145,38 @@ class MainActionCards extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(11),
                     decoration: BoxDecoration(
-                      color: badgeBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, color: iconColor, size: 26),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeBg,
+                      color: iconBg,
                       borderRadius: BorderRadius.circular(
-                        AppConstants.radiusPill,
+                        AppConstants.borderRadius,
                       ),
                     ),
-                    child: Text(
-                      badgeText,
-                      style: TextStyle(
-                        color: badgeColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                    child: Icon(icon, color: iconColor, size: 24),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.radiusPill,
+                        ),
+                        border: Border.all(color: tokens.border),
+                      ),
+                      child: Text(
+                        badgeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: badgeColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -150,7 +186,7 @@ class MainActionCards extends StatelessWidget {
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w800,
                   color: tokens.textPrimary,
                 ),
               ),
@@ -165,28 +201,17 @@ class MainActionCards extends StatelessWidget {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: onTap,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: buttonBg,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        AppConstants.borderRadius,
+                child: isPrimaryEmphasis
+                    ? ElevatedButton.icon(
+                        onPressed: onTap,
+                        icon: const Icon(Icons.search_rounded, size: 18),
+                        label: Text(ctaLabel),
+                      )
+                    : OutlinedButton.icon(
+                        onPressed: onTap,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: Text(ctaLabel),
                       ),
-                    ),
-                  ),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                  label: Text(
-                    buttonText,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
               ),
             ],
           ),

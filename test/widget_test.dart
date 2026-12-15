@@ -105,50 +105,46 @@ void main() {
   });
 
   testWidgets(
-    'Home Dashboard renders all required sections: header, banner, action cards, search, upcoming rides, activity, and bottom nav',
+    'Home Dashboard renders welcome header, main actions, quick search, service-backed rides/bookings, and bottom nav',
     (WidgetTester tester) async {
       // Build MaterialApp displaying HomeScreen directly
       await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
       await tester.pumpAndSettle();
 
-      // A. Top Header
+      // A. Welcome Header
       expect(find.text('Rahul Sharma'), findsOneWidget);
+      expect(find.text('Where would you like to go?'), findsOneWidget);
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
 
-      // B. Welcome Section
-      expect(find.text('Your Journey, Shared.'), findsOneWidget);
-      expect(
-        find.text('Travel together, save more and make every journey count.'),
-        findsOneWidget,
-      );
-
-      // C. Two Main Action Cards
-      expect(find.text('Offer a Ride'), findsWidgets);
-      expect(
-        find.text('Have empty seats? Share your journey with others.'),
-        findsOneWidget,
-      );
+      // B. Two Main Action Cards
       expect(find.text('Find a Ride'), findsWidgets);
       expect(
-        find.text('Going somewhere? Find people travelling your way.'),
+        find.text(
+          'Search available carpools heading your way and request a seat.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Offer a Ride'), findsWidgets);
+      expect(
+        find.text(
+          'Have empty seats? Publish your route and share commute costs.',
+        ),
         findsOneWidget,
       );
 
-      // D. Quick Search Section
+      // C. Quick Search Section
       expect(find.text('Quick Ride Search'), findsOneWidget);
       expect(find.text('Search Rides'), findsOneWidget);
 
-      // E. Upcoming Rides Section
+      // D. Upcoming Rides Section (from PlaceholderRideService & PlaceholderBookingService)
       expect(find.text('Upcoming Rides'), findsOneWidget);
-      expect(find.text('View All'), findsOneWidget);
-      expect(find.text('Koramangala 4th Block'), findsOneWidget);
-      expect(find.text('Electronic City Phase 1'), findsOneWidget);
+      expect(find.text('View All'), findsWidgets);
+      expect(find.text('Downtown Metro Station'), findsOneWidget);
+      expect(find.text('Tech Park Campus'), findsOneWidget);
 
-      // F. Recent Activity Section
-      expect(find.text('Recent Activity'), findsOneWidget);
-      expect(find.text('Ride request accepted'), findsOneWidget);
-      expect(find.text('New ride available'), findsOneWidget);
-      expect(find.text('Booking confirmation'), findsOneWidget);
+      // E. Recent Bookings Section (from PlaceholderBookingService)
+      expect(find.text('Recent Bookings'), findsOneWidget);
+      expect(find.textContaining('Koramangala, Bengaluru'), findsWidgets);
 
       // Bottom Navigation Bar tabs
       expect(find.text('Home'), findsOneWidget);
@@ -184,7 +180,7 @@ void main() {
       // Tap 'Home' to return to Dashboard
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Your Journey, Shared.'), findsOneWidget);
+      expect(find.text('Where would you like to go?'), findsOneWidget);
     },
   );
 
