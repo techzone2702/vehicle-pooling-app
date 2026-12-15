@@ -8,6 +8,7 @@ import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../models/ride_model.dart';
 import '../services/ride_service.dart';
 import '../widgets/ride_result_card.dart';
 
@@ -16,15 +17,26 @@ class FindRideArgs {
   final String? source;
   final String? destination;
   final DateTime? date;
+  final int? passengers;
 
-  const FindRideArgs({this.source, this.destination, this.date});
+  const FindRideArgs({
+    this.source,
+    this.destination,
+    this.date,
+    this.passengers,
+  });
 }
 
-/// Screen allowing passengers to search for rides by departure location,
-/// destination, and travel date, with location swapping, detailed result cards,
-/// responsive layout, and distinct empty/error states.
+/// Sorting criteria for displayed ride search results.
+enum RideSortOption { earliest, lowestPrice, mostSeats }
+
+/// Screen allowing passengers to search for rides by pickup location,
+/// destination, travel date, and passenger count, with location swapping,
+/// result sorting, detailed result cards, and responsive mobile/tablet/desktop layouts.
 class FindRideScreen extends StatefulWidget {
-  const FindRideScreen({super.key});
+  final RideService? rideService;
+
+  const FindRideScreen({super.key, this.rideService});
 
   /// In-memory cache to retain search queries and results across screen transitions.
   static FindRideArgs? lastSearchArgs;
@@ -36,15 +48,23 @@ class FindRideScreen extends StatefulWidget {
 
 class _FindRideScreenState extends State<FindRideScreen> {
   final _formKey = GlobalKey<FormState>();
-
+  final _scrollController = ScrollController();
   final _sourceController = TextEditingController();
   final _destinationController = TextEditingController();
 
   late DateTime _selectedDate;
+  int _passengers = 1;
+  RideSortOption _sortOption = RideSortOption.earliest;
+
   bool _isSearching = false;
   bool _hasSearched = false;
+  bool _hasError = false;
+  String? _errorMessage;
   RideSearchResult? _searchResult;
   bool _initializedWithArgs = false;
+
+  RideService get _rideService =>
+      widget.rideService ?? PlaceholderRideService.instance;
 
   @override
   void initState() {
@@ -73,6 +93,9 @@ class _FindRideScreenState extends State<FindRideScreen> {
             args.date!.day,
           );
         }
+        if (args.passengers != null) {
+          _passengers = args.passengers!.clamp(1, 6);
+        }
 
         // Auto-run search if both locations are present
         if (_sourceController.text.trim().isNotEmpty &&
@@ -92,6 +115,9 @@ class _FindRideScreenState extends State<FindRideScreen> {
         if (cached.date != null) {
           _selectedDate = cached.date!;
         }
+        if (cached.passengers != null) {
+          _passengers = cached.passengers!.clamp(1, 6);
+        }
         _searchResult = FindRideScreen.lastSearchResult;
         _hasSearched = true;
       }
@@ -100,6 +126,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _sourceController.dispose();
     _destinationController.dispose();
     super.dispose();
@@ -112,7 +139,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
       _destinationController.text = temp;
     });
 
-    // Re-run search if already searched and both fields are non-empty
+    // Re-run search if already searched and both fields are valid
     if (_hasSearched &&
         _sourceController.text.trim().isNotEmpty &&
         _destinationController.text.trim().isNotEmpty &&
@@ -143,6 +170,14 @@ class _FindRideScreenState extends State<FindRideScreen> {
     }
   }
 
+  void _updatePassengers(int delta) {
+    final next = (_passengers + delta).clamp(1, 6);
+    if (next == _passengers) return;
+    setState(() {
+      _passengers = next;
+    });
+  }
+
   Future<void> _performSearch() async {
     final formState = _formKey.currentState;
     if (formState != null) {
@@ -160,13 +195,15 @@ class _FindRideScreenState extends State<FindRideScreen> {
 
     setState(() {
       _isSearching = true;
+      _hasError = false;
+      _errorMessage = null;
     });
 
     final source = _sourceController.text.trim();
     final destination = _destinationController.text.trim();
 
     try {
-      final result = await PlaceholderRideService.instance.searchRidesDetailed(
+      final result = await _rideService.searchRidesDetailed(
         source: source,
         destination: destination,
         date: _selectedDate,
@@ -177,6 +214,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
       setState(() {
         _isSearching = false;
         _hasSearched = true;
+        _hasError = false;
         _searchResult = result;
       });
 
@@ -185,47 +223,105 @@ class _FindRideScreenState extends State<FindRideScreen> {
         source: source,
         destination: destination,
         date: _selectedDate,
+        passengers: _passengers,
       );
       FindRideScreen.lastSearchResult = result;
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _isSearching = false;
         _hasSearched = true;
-        _searchResult = const RideSearchResult(
-          rides: [],
-          emptyReason: RideSearchEmptyReason.noMatchingRoute,
-        );
+        _hasError = true;
+        _errorMessage = 'Unable to load available rides. Please try again.';
+        _searchResult = null;
       });
+    }
+  }
+
+  List<RideModel> _sortedRides(List<RideModel> rides) {
+    final sorted = List<RideModel>.from(rides);
+    switch (_sortOption) {
+      case RideSortOption.earliest:
+        sorted.sort((a, b) => a.departureTime.compareTo(b.departureTime));
+      case RideSortOption.lowestPrice:
+        sorted.sort((a, b) {
+          final priceCmp = a.pricePerSeat.compareTo(b.pricePerSeat);
+          return priceCmp != 0
+              ? priceCmp
+              : a.departureTime.compareTo(b.departureTime);
+        });
+      case RideSortOption.mostSeats:
+        sorted.sort((a, b) {
+          final seatCmp = b.availableSeats.compareTo(a.availableSeats);
+          return seatCmp != 0
+              ? seatCmp
+              : a.departureTime.compareTo(b.departureTime);
+        });
+    }
+    return sorted;
+  }
+
+  void _scrollToSearchForm() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isExpanded = ResponsiveLayout.isExpanded(context);
+    final horizontalPad = ResponsiveLayout.horizontalPadding(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Find a Ride'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Find a Ride')),
       body: SafeArea(
-        child: ResponsiveContentContainer(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.defaultPadding,
-              vertical: AppConstants.smallPadding,
-            ),
-            children: [
-              // Top Search Panel
-              _buildSearchCard(),
-
-              const SizedBox(height: AppConstants.defaultPadding),
-
-              // Search Results / Loading / Empty States
-              _buildContentArea(),
-            ],
-          ),
-        ),
+        child: isExpanded
+            ? ResponsiveContentContainer(
+                maxWidth: 1080,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPad,
+                    vertical: AppConstants.defaultPadding,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 370,
+                        child: SingleChildScrollView(child: _buildSearchCard()),
+                      ),
+                      const SizedBox(width: AppConstants.largePadding),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          controller: _scrollController,
+                          child: _buildContentArea(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : ResponsiveContentContainer(
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPad,
+                    vertical: AppConstants.defaultPadding,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSearchCard(),
+                      const SizedBox(height: AppConstants.largePadding),
+                      _buildContentArea(),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -275,18 +371,19 @@ class _FindRideScreenState extends State<FindRideScreen> {
             ),
             const SizedBox(height: AppConstants.defaultPadding),
 
-            // Route inputs with swap button
+            // Connected pickup & destination inputs with swap action
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       CustomTextField(
                         controller: _sourceController,
                         label: 'Leaving From',
                         hintText: 'e.g. Koramangala, Bengaluru',
-                        prefixIcon: Icons.my_location_rounded,
+                        prefixIcon: Icons.trip_origin_rounded,
                         validator: (value) {
                           final trimmed = value?.trim() ?? '';
                           if (trimmed.isEmpty) {
@@ -298,7 +395,23 @@ class _FindRideScreenState extends State<FindRideScreen> {
                           return null;
                         },
                       ),
-                      const SizedBox(height: 10),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 14),
+                            Container(
+                              width: 2,
+                              height: 14,
+                              color: tokens.brandPrimary.withValues(alpha: 0.45),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Divider(height: 1, color: tokens.divider),
+                            ),
+                          ],
+                        ),
+                      ),
                       CustomTextField(
                         controller: _destinationController,
                         label: 'Going To',
@@ -323,11 +436,13 @@ class _FindRideScreenState extends State<FindRideScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                // Swap locations button
                 Container(
                   decoration: BoxDecoration(
                     color: tokens.primarySoft,
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: tokens.brandPrimary.withValues(alpha: 0.25),
+                    ),
                   ),
                   child: IconButton(
                     onPressed: _swapLocations,
@@ -339,70 +454,38 @@ class _FindRideScreenState extends State<FindRideScreen> {
               ],
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: AppConstants.defaultPadding),
 
-            // Travel Date Selector
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(
-                    AppConstants.borderRadius,
-                  ),
-                  border: Border.all(color: tokens.border),
-                ),
-                child: Row(
+            // Travel Date & Passenger Count selectors
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final dateSelector = _buildDateSelector(context);
+                final passengerSelector = _buildPassengerSelector(context);
+
+                if (constraints.maxWidth >= 340) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: dateSelector),
+                      const SizedBox(width: AppConstants.spaceMd),
+                      Expanded(flex: 2, child: passengerSelector),
+                    ],
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.calendar_today_rounded,
-                      size: 18,
-                      color: tokens.brandPrimary,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Travel Date',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: tokens.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            Formatters.formatDate(_selectedDate),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_drop_down_rounded,
-                      color: tokens.textSecondary,
-                    ),
+                    dateSelector,
+                    const SizedBox(height: AppConstants.spaceMd),
+                    passengerSelector,
                   ],
-                ),
-              ),
+                );
+              },
             ),
 
             const SizedBox(height: AppConstants.defaultPadding),
 
-            // Search button
             CustomButton(
               text: 'Search Rides',
               icon: Icons.search_rounded,
@@ -411,6 +494,137 @@ class _FindRideScreenState extends State<FindRideScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildDateSelector(BuildContext context) {
+    final tokens = context.appColors;
+
+    return InkWell(
+      onTap: _pickDate,
+      borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: tokens.surfaceSubtle,
+          borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+          border: Border.all(color: tokens.border),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.calendar_today_rounded,
+              size: 17,
+              color: tokens.brandPrimary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Travel Date',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    Formatters.formatDate(_selectedDate),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_drop_down_rounded, color: tokens.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPassengerSelector(BuildContext context) {
+    final tokens = context.appColors;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: tokens.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Passengers',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: tokens.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              InkWell(
+                key: const ValueKey('passenger_decrement'),
+                onTap: _passengers > 1 ? () => _updatePassengers(-1) : null,
+                borderRadius: BorderRadius.circular(AppConstants.radiusPill),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Icon(
+                    Icons.remove_circle_outline_rounded,
+                    size: 20,
+                    color: _passengers > 1
+                        ? tokens.brandPrimary
+                        : tokens.textMuted,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  '$_passengers',
+                  key: const ValueKey('passenger_count_value'),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              ),
+              InkWell(
+                key: const ValueKey('passenger_increment'),
+                onTap: _passengers < 6 ? () => _updatePassengers(1) : null,
+                borderRadius: BorderRadius.circular(AppConstants.radiusPill),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Icon(
+                    Icons.add_circle_outline_rounded,
+                    size: 20,
+                    color: _passengers < 6
+                        ? tokens.brandPrimary
+                        : tokens.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -425,51 +639,140 @@ class _FindRideScreenState extends State<FindRideScreen> {
       );
     }
 
+    if (_hasError) {
+      return _buildErrorStateView();
+    }
+
     if (!_hasSearched) {
       return _buildInitialDiscoveryView();
     }
 
-    final rides = _searchResult?.rides ?? [];
-    if (rides.isEmpty) {
+    final allMatchingRides = _searchResult?.rides ?? [];
+    final seatFilteredRides = allMatchingRides
+        .where((r) => r.availableSeats >= _passengers)
+        .toList();
+
+    if (allMatchingRides.isEmpty) {
       return _buildEmptyStateView();
     }
+
+    if (seatFilteredRides.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.event_seat_rounded,
+        title: 'Not Enough Seats Available',
+        description:
+            'Found ${allMatchingRides.length} ride${allMatchingRides.length == 1 ? '' : 's'} on this route, but none currently have $_passengers seats available.',
+        actionText: 'Search 1 Passenger',
+        onActionPressed: () {
+          setState(() {
+            _passengers = 1;
+          });
+        },
+      );
+    }
+
+    final rides = _sortedRides(seatFilteredRides);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 6,
+        // Results Header
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '${rides.length} ${rides.length == 1 ? 'Ride' : 'Rides'} Available',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: tokens.textPrimary,
+            Expanded(
+              child: Text(
+                '${rides.length} ${rides.length == 1 ? 'Ride' : 'Rides'} Available',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: tokens.textPrimary,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: tokens.primarySoft,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppConstants.radiusPill),
               ),
               child: Text(
-                'Sorted by earliest departure',
+                Formatters.formatSeats(_passengers),
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: tokens.onPrimarySoft,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        ...rides.map((ride) => RideResultCard(ride: ride)),
+        const SizedBox(height: AppConstants.spaceSm),
+
+        // Sort Options
+        Wrap(
+          spacing: AppConstants.spaceSm,
+          runSpacing: AppConstants.spaceXs,
+          children: [
+            _buildSortChip(
+              label: 'Earliest',
+              option: RideSortOption.earliest,
+              icon: Icons.schedule_rounded,
+            ),
+            _buildSortChip(
+              label: 'Lowest Price',
+              option: RideSortOption.lowestPrice,
+              icon: Icons.payments_outlined,
+            ),
+            _buildSortChip(
+              label: 'Most Seats',
+              option: RideSortOption.mostSeats,
+              icon: Icons.event_seat_rounded,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: AppConstants.defaultPadding),
+
+        ...rides.map(
+          (ride) =>
+              RideResultCard(ride: ride, initialRequestedSeats: _passengers),
+        ),
       ],
+    );
+  }
+
+  Widget _buildSortChip({
+    required String label,
+    required RideSortOption option,
+    required IconData icon,
+  }) {
+    final tokens = context.appColors;
+    final selected = _sortOption == option;
+
+    return ChoiceChip(
+      avatar: Icon(
+        icon,
+        size: 14,
+        color: selected ? tokens.onPrimarySoft : tokens.textSecondary,
+      ),
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: tokens.primarySoft,
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        color: selected ? tokens.onPrimarySoft : tokens.textSecondary,
+      ),
+      onSelected: (_) {
+        if (_sortOption == option) return;
+        setState(() {
+          _sortOption = option;
+        });
+      },
     );
   }
 
@@ -494,13 +797,14 @@ class _FindRideScreenState extends State<FindRideScreen> {
             ),
             child: Icon(
               Icons.explore_rounded,
-              size: 40,
+              size: 38,
               color: tokens.brandPrimary,
             ),
           ),
           const SizedBox(height: AppConstants.defaultPadding),
           Text(
             'Find Your Next Commute',
+            textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
               color: tokens.textPrimary,
@@ -508,11 +812,11 @@ class _FindRideScreenState extends State<FindRideScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Enter your pickup and destination locations above to discover verified, friendly carpools heading your way.',
+            'Enter your pickup, destination, travel date, and passenger count to discover matching rides.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: tokens.textSecondary,
-              height: 1.4,
+              height: 1.45,
             ),
           ),
           const SizedBox(height: AppConstants.defaultPadding),
@@ -521,7 +825,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
             decoration: BoxDecoration(
               color: tokens.secondarySoft,
               borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-              border: Border.all(color: secondaryColor.withValues(alpha: 0.28)),
+              border: Border.all(color: secondaryColor.withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
@@ -529,7 +833,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Carpooling saves up to 50% on travel costs while cutting city traffic congestion and emissions.',
+                    'Share rides with commuters heading the same way to reduce travel costs and traffic.',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -539,6 +843,57 @@ class _FindRideScreenState extends State<FindRideScreen> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorStateView() {
+    final tokens = context.appColors;
+
+    return Container(
+      padding: const EdgeInsets.all(AppConstants.largePadding),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.error.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 34,
+            backgroundColor: tokens.errorSoft,
+            child: Icon(
+              Icons.error_outline_rounded,
+              size: 34,
+              color: tokens.error,
+            ),
+          ),
+          const SizedBox(height: AppConstants.defaultPadding),
+          Text(
+            'Unable to Search Rides',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: tokens.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AppConstants.smallPadding),
+          Text(
+            _errorMessage ?? 'Something went wrong while searching for rides.',
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
+          ),
+          const SizedBox(height: AppConstants.largePadding),
+          CustomButton(
+            text: 'Retry Search',
+            icon: Icons.refresh_rounded,
+            width: 200,
+            onPressed: _performSearch,
           ),
         ],
       ),
@@ -557,9 +912,7 @@ class _FindRideScreenState extends State<FindRideScreen> {
           description:
               'No carpools currently match "${_sourceController.text.trim()}" to "${_destinationController.text.trim()}". Try searching for major landmarks, metro hubs, or alternate areas.',
           actionText: 'Modify Search',
-          onActionPressed: () {
-            // Scroll to top or clear fields
-          },
+          onActionPressed: _scrollToSearchForm,
         );
 
       case RideSearchEmptyReason.noRidesOnSelectedDate:

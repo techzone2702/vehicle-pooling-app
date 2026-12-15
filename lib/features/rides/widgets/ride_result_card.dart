@@ -10,20 +10,32 @@ import '../../../models/ride_model.dart';
 import '../../booking/services/booking_service.dart';
 
 /// Reusable card displaying an available ride result matching the search criteria.
-/// Features driver info, star rating, origin/destination timeline, vehicle specs,
-/// departure time, price, seat count, and a "View Details" bottom sheet trigger.
+/// Displays driver details, ride status, origin/destination route timeline,
+/// departure date/time, vehicle details, seat availability, price per passenger,
+/// and a "View Details" bottom sheet trigger with booking request support.
 class RideResultCard extends StatelessWidget {
   final RideModel ride;
+  final int initialRequestedSeats;
   final VoidCallback? onViewDetails;
 
-  const RideResultCard({super.key, required this.ride, this.onViewDetails});
+  const RideResultCard({
+    super.key,
+    required this.ride,
+    this.initialRequestedSeats = 1,
+    this.onViewDetails,
+  });
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.appColors;
-    final driverName = ride.driverName ?? 'Verified Driver';
-    final driverRating = ride.driverRating ?? 4.8;
-    final vehicleInfo = ride.vehicleInfo ?? 'Sedan • Verified';
+    final driverName = ride.driverName?.trim().isNotEmpty == true
+        ? ride.driverName!.trim()
+        : 'Verified Driver';
+    final driverRating = ride.driverRating;
+    final vehicleInfo = ride.vehicleInfo?.trim().isNotEmpty == true
+        ? ride.vehicleInfo!.trim()
+        : 'Vehicle details unavailable';
+    final statusBadge = _statusBadgeStyle(tokens, ride.status);
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppConstants.defaultPadding),
@@ -39,297 +51,411 @@ class RideResultCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppConstants.defaultPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header: Driver Details + Price
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: tokens.primarySoft,
-                  child: Text(
-                    driverName.isNotEmpty ? driverName[0].toUpperCase() : 'D',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: tokens.brandPrimary,
-                      fontSize: 16,
+      child: InkWell(
+        onTap: onViewDetails ?? () => _showRideDetails(context),
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppConstants.defaultPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top Row: Driver Avatar, Driver Name, and Price per Passenger
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: tokens.primarySoft,
+                    child: Text(
+                      driverName[0].toUpperCase(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: tokens.onPrimarySoft,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(width: AppConstants.spaceMd),
+                  Expanded(
+                    child: Text(
+                      driverName,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: AppConstants.spaceSm),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        driverName,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: tokens.textPrimary,
+                        Formatters.formatCurrency(ride.pricePerSeat),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: tokens.brandPrimary,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        runSpacing: 4,
+                      Text(
+                        'per passenger',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppConstants.spaceSm),
+
+              // Metadata Badges: Rating, Verification, Ride Status
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (driverRating != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.radiusSm,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 15,
-                                color: Color(0xFFFFB300),
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                driverRating.toStringAsFixed(1),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.textSecondary,
-                                ),
-                              ),
-                            ],
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: Color(0xFFFFB300),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1.5,
+                          const SizedBox(width: 2),
+                          Text(
+                            driverRating.toStringAsFixed(1),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.textPrimary,
                             ),
-                            decoration: BoxDecoration(
-                              color: tokens.primarySoft,
-                              borderRadius: BorderRadius.circular(6),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.primarySoft,
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusSm,
+                      ),
+                    ),
+                    child: Text(
+                      'Verified Driver',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.onPrimarySoft,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusBadge.bg,
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusSm,
+                      ),
+                    ),
+                    child: Text(
+                      statusBadge.label,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: statusBadge.fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const Divider(height: 20),
+
+              // Route Timeline Section
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.trip_origin_rounded,
+                          size: 15,
+                          color: tokens.brandPrimary,
+                        ),
+                        Container(
+                          width: 2,
+                          height: 18,
+                          margin: const EdgeInsets.symmetric(vertical: 2),
+                          decoration: BoxDecoration(
+                            color: tokens.border,
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                        Icon(
+                          Icons.location_on_rounded,
+                          size: 15,
+                          color: tokens.error,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppConstants.spaceMd),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          ride.source,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textPrimary,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          ride.destination,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textPrimary,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppConstants.spaceMd),
+
+              // Departure Date/Time & Vehicle Info Strip (adaptive for narrow phones)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                  border: Border.all(color: tokens.border),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final dateTimeRow = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 14,
+                          color: tokens.brandPrimary,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            '${Formatters.formatDate(ride.departureTime)} • ${Formatters.formatTime(ride.departureTime)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.textPrimary,
                             ),
+                          ),
+                        ),
+                      ],
+                    );
+
+                    final vehicleRow = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.directions_car_rounded,
+                          size: 14,
+                          color: tokens.textSecondary,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            vehicleInfo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+
+                    if (constraints.maxWidth >= 380) {
+                      return Row(
+                        children: [
+                          Expanded(child: dateTimeRow),
+                          const SizedBox(width: 10),
+                          Expanded(child: vehicleRow),
+                        ],
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        dateTimeRow,
+                        const SizedBox(height: 4),
+                        vehicleRow,
+                      ],
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: AppConstants.spaceMd),
+
+              // Footer: Available Seats Badge + View Details CTA
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ride.availableSeats > 1
+                            ? tokens.primarySoft
+                            : tokens.warningSoft,
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.radiusPill,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.airline_seat_recline_normal_rounded,
+                            size: 14,
+                            color: ride.availableSeats > 1
+                                ? tokens.brandPrimary
+                                : tokens.onWarningSoft,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
                             child: Text(
-                              'Verified Driver',
+                              '${ride.availableSeats} of ${ride.totalSeats} seats left',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: tokens.onPrimarySoft,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: ride.availableSeats > 1
+                                    ? tokens.onPrimarySoft
+                                    : tokens.onWarningSoft,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      Formatters.formatCurrency(ride.pricePerSeat),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: tokens.brandPrimary,
+                  const SizedBox(width: AppConstants.spaceSm),
+                  OutlinedButton.icon(
+                    onPressed: onViewDetails ?? () => _showRideDetails(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: tokens.brandPrimary,
+                      side: BorderSide(color: tokens.brandPrimary),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
                       ),
-                    ),
-                    Text(
-                      'per passenger',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: tokens.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-
-            const Divider(height: 22),
-
-            // Route Timeline Section
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  children: [
-                    Icon(
-                      Icons.trip_origin_rounded,
-                      size: 16,
-                      color: tokens.brandPrimary,
-                    ),
-                    Container(
-                      width: 1.5,
-                      height: 24,
-                      color: tokens.border,
-                      margin: const EdgeInsets.symmetric(vertical: 2),
-                    ),
-                    Icon(
-                      Icons.location_on_rounded,
-                      size: 16,
-                      color: tokens.error,
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ride.source,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
+                      minimumSize: const Size(0, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppConstants.borderRadius,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 14),
-                      Text(
-                        ride.destination,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // Departure Time & Vehicle Information Strip
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: tokens.surfaceSubtle,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.schedule_rounded,
-                    size: 14,
-                    color: tokens.textSecondary,
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      '${Formatters.formatDate(ride.departureTime)}, ${Formatters.formatTime(ride.departureTime)}',
+                    ),
+                    icon: const Icon(Icons.info_outline_rounded, size: 15),
+                    label: const Text(
+                      'View Details',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w700,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.directions_car_rounded,
-                    size: 14,
-                    color: tokens.textSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      vehicleInfo,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: tokens.textSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Bottom Bar: Seat Indicator + View Details Button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ride.availableSeats > 1
-                          ? tokens.primarySoft
-                          : tokens.warningSoft,
-                      borderRadius: BorderRadius.circular(
-                        AppConstants.radiusPill,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.airline_seat_recline_normal_rounded,
-                          size: 14,
-                          color: ride.availableSeats > 1
-                              ? tokens.brandPrimary
-                              : tokens.onWarningSoft,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${ride.availableSeats} ${ride.availableSeats == 1 ? 'seat' : 'seats'} left',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: ride.availableSeats > 1
-                                  ? tokens.onPrimarySoft
-                                  : tokens.onWarningSoft,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: onViewDetails ?? () => _showRideDetails(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: tokens.brandPrimary,
-                    side: BorderSide(color: tokens.brandPrimary),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    minimumSize: const Size(0, 38),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        AppConstants.borderRadius,
-                      ),
-                    ),
-                  ),
-                  icon: const Icon(Icons.info_outline_rounded, size: 14),
-                  label: const Text(
-                    'View Details',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  ({Color bg, Color fg, String label}) _statusBadgeStyle(
+    AppColorTokens tokens,
+    RideStatus status,
+  ) {
+    switch (status) {
+      case RideStatus.scheduled:
+        return (
+          bg: tokens.infoSoft,
+          fg: tokens.onInfoSoft,
+          label: 'Scheduled',
+        );
+      case RideStatus.ongoing:
+        return (
+          bg: tokens.warningSoft,
+          fg: tokens.onWarningSoft,
+          label: 'Ongoing',
+        );
+      case RideStatus.completed:
+        return (
+          bg: tokens.successSoft,
+          fg: tokens.onSuccessSoft,
+          label: 'Completed',
+        );
+      case RideStatus.cancelled:
+        return (
+          bg: tokens.errorSoft,
+          fg: tokens.onErrorSoft,
+          label: 'Cancelled',
+        );
+    }
   }
 
   void _showRideDetails(BuildContext context) {
@@ -342,7 +468,9 @@ class RideResultCard extends StatelessWidget {
           passengerId: currentUserId,
         );
 
-    int requestedSeats = 1;
+    int requestedSeats = ride.availableSeats > 0
+        ? initialRequestedSeats.clamp(1, ride.availableSeats)
+        : 1;
 
     showModalBottomSheet(
       context: context,
@@ -350,7 +478,9 @@ class RideResultCard extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (bottomSheetContext) {
         final tokens = bottomSheetContext.appColors;
-        final secondaryColor = Theme.of(bottomSheetContext).colorScheme.secondary;
+        final secondaryColor = Theme.of(
+          bottomSheetContext,
+        ).colorScheme.secondary;
 
         return StatefulBuilder(
           builder: (modalContext, setModalState) {
@@ -680,7 +810,9 @@ class RideResultCard extends StatelessWidget {
                               AppConstants.borderRadius,
                             ),
                             border: Border.all(
-                              color: tokens.brandPrimary.withValues(alpha: 0.28),
+                              color: tokens.brandPrimary.withValues(
+                                alpha: 0.28,
+                              ),
                             ),
                           ),
                           child: Column(
