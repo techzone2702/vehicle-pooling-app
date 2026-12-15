@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
+import '../theme/app_theme_extensions.dart';
 
 /// Reusable centralized loading indicator with optional label.
 class LoadingIndicator extends StatelessWidget {
@@ -11,19 +11,22 @@ class LoadingIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+          CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(tokens.brandPrimary),
           ),
           if (message != null) ...[
             const SizedBox(height: AppConstants.defaultPadding),
             Text(
               message!,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.textSecondary),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
             ),
           ],
         ],

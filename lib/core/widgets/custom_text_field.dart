@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
+import '../theme/app_theme_extensions.dart';
 
-/// Reusable text form field with standardized styling and validation support.
+/// Reusable text form field with standardized, theme-aware styling and validation.
 class CustomTextField extends StatelessWidget {
   final TextEditingController? controller;
   final String label;
@@ -35,15 +36,19 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: tokens.textPrimary,
+          ),
         ),
-        const SizedBox(height: AppConstants.smallPadding / 2),
+        const SizedBox(height: AppConstants.spaceXs + 2),
         TextFormField(
           controller: controller,
           obscureText: obscureText,

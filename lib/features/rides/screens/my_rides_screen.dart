@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/responsive_layout.dart';
 
 /// Screen displaying the user's offered and joined rides.
 class MyRidesScreen extends StatelessWidget {
@@ -13,70 +15,74 @@ class MyRidesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+    final secondaryColor = Theme.of(context).colorScheme.secondary;
+
     final content = DefaultTabController(
       length: 2,
       child: Column(
         children: [
           Container(
-            color: Theme.of(context).cardTheme.color,
-            child: const TabBar(
-              labelColor: AppColors.primary,
-              unselectedLabelColor: AppColors.textSecondary,
-              indicatorColor: AppColors.primary,
+            color: Theme.of(context).colorScheme.surface,
+            child: TabBar(
+              labelColor: tokens.brandPrimary,
+              unselectedLabelColor: tokens.textSecondary,
+              indicatorColor: tokens.brandPrimary,
               indicatorWeight: 3,
-              tabs: [
+              tabs: const [
                 Tab(text: 'Offered Rides'),
                 Tab(text: 'Joined Rides'),
               ],
             ),
           ),
           Expanded(
-            child: TabBarView(
-              children: [
-                _buildOfferedRidesList(context),
-                _buildJoinedRidesList(context),
-              ],
+            child: ResponsiveContentContainer(
+              child: TabBarView(
+                children: [
+                  _buildOfferedRidesList(context, tokens, secondaryColor),
+                  _buildJoinedRidesList(context, tokens),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
 
-    if (isTab) {
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('My Rides'),
-          automaticallyImplyLeading: false,
-        ),
-        body: content,
-      );
-    }
-
     return Scaffold(
-      appBar: AppBar(title: const Text('My Rides')),
+      appBar: AppBar(
+        title: const Text('My Rides'),
+        automaticallyImplyLeading: !isTab,
+      ),
       body: content,
     );
   }
 
-  Widget _buildOfferedRidesList(BuildContext context) {
+  Widget _buildOfferedRidesList(
+    BuildContext context,
+    AppColorTokens tokens,
+    Color secondaryColor,
+  ) {
+    final surfaceColor = Theme.of(context).colorScheme.surface;
+
     return ListView(
       padding: const EdgeInsets.all(AppConstants.defaultPadding),
       children: [
         // Driver Requests Action Banner
         InkWell(
           onTap: () => Navigator.pushNamed(context, AppRoutes.driverRequests),
-          borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+          borderRadius: BorderRadius.circular(AppConstants.radiusLg),
           child: Container(
             padding: const EdgeInsets.all(AppConstants.defaultPadding),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primaryLight, Colors.white],
+              gradient: LinearGradient(
+                colors: [tokens.primarySoft, surfaceColor],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
+                color: tokens.brandPrimary.withValues(alpha: 0.35),
               ),
             ),
             child: Row(
@@ -91,7 +97,7 @@ class MyRidesScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -100,43 +106,43 @@ class MyRidesScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Review & respond to passenger requests',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: tokens.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
+                    color: tokens.warningSoft,
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.radiusPill,
+                    ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Review',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFB78103),
+                      color: tokens.onWarningSoft,
                     ),
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                ),
+                Icon(Icons.chevron_right_rounded, color: tokens.textSecondary),
               ],
             ),
           ),
@@ -150,8 +156,8 @@ class MyRidesScreen extends StatelessWidget {
           seatsText: '3 seats left of 4',
           price: 120.0,
           status: 'Active',
-          statusColor: AppColors.primary,
-          statusBg: AppColors.primaryLight,
+          statusColor: tokens.onPrimarySoft,
+          statusBg: tokens.primarySoft,
         ),
         const SizedBox(height: AppConstants.smallPadding),
         _buildRideSummaryCard(
@@ -162,14 +168,14 @@ class MyRidesScreen extends StatelessWidget {
           seatsText: '2 seats left of 3',
           price: 150.0,
           status: 'Scheduled',
-          statusColor: AppColors.secondary,
-          statusBg: AppColors.secondaryLight,
+          statusColor: secondaryColor,
+          statusBg: tokens.secondarySoft,
         ),
       ],
     );
   }
 
-  Widget _buildJoinedRidesList(BuildContext context) {
+  Widget _buildJoinedRidesList(BuildContext context, AppColorTokens tokens) {
     return ListView(
       padding: const EdgeInsets.all(AppConstants.defaultPadding),
       children: [
@@ -181,8 +187,8 @@ class MyRidesScreen extends StatelessWidget {
           seatsText: '1 seat booked',
           price: 180.0,
           status: 'Confirmed',
-          statusColor: AppColors.success,
-          statusBg: const Color(0xFFE8F5E9),
+          statusColor: tokens.onSuccessSoft,
+          statusBg: tokens.successSoft,
         ),
       ],
     );
@@ -199,11 +205,10 @@ class MyRidesScreen extends StatelessWidget {
     required Color statusColor,
     required Color statusBg,
   }) {
+    final tokens = context.appColors;
+
     return Card(
-      elevation: AppConstants.cardElevation,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-      ),
+      margin: const EdgeInsets.only(bottom: AppConstants.smallPadding),
       child: Padding(
         padding: const EdgeInsets.all(AppConstants.defaultPadding),
         child: Column(
@@ -212,23 +217,31 @@ class MyRidesScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.access_time_rounded,
-                      size: 16,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      time,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        size: 16,
+                        color: tokens.textSecondary,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          time,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textSecondary,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -236,7 +249,9 @@ class MyRidesScreen extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: statusBg,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.radiusPill,
+                    ),
                   ),
                   child: Text(
                     status,
@@ -252,41 +267,41 @@ class MyRidesScreen extends StatelessWidget {
             const Divider(height: 20),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.trip_origin_rounded,
                   size: 16,
-                  color: AppColors.primary,
+                  color: tokens.brandPrimary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     from,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
                   ),
                 ),
               ],
             ),
-            const Padding(
-              padding: EdgeInsets.only(left: 7),
+            Padding(
+              padding: const EdgeInsets.only(left: 7),
               child: SizedBox(
                 height: 14,
-                child: VerticalDivider(thickness: 1.5, color: AppColors.border),
+                child: VerticalDivider(thickness: 1.5, color: tokens.border),
               ),
             ),
             Row(
               children: [
-                const Icon(
-                  Icons.location_on_rounded,
-                  size: 16,
-                  color: AppColors.error,
-                ),
+                Icon(Icons.location_on_rounded, size: 16, color: tokens.error),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     to,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -295,15 +310,21 @@ class MyRidesScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  seatsText,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.textSecondary),
+                Expanded(
+                  child: Text(
+                    seatsText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   Formatters.formatCurrency(price),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary,
+                    color: tokens.brandPrimary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

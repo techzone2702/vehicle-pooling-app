@@ -81,12 +81,16 @@ class WelcomeBanner extends StatelessWidget {
                             size: 14,
                           ),
                           SizedBox(width: 4),
-                          Text(
-                            'Eco-Smart Commuting',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                          Flexible(
+                            child: Text(
+                              'Eco-Smart Commuting',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],

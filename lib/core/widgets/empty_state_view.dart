@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
+import '../theme/app_theme_extensions.dart';
 import 'custom_button.dart';
 
-/// Reusable empty state view displaying an icon, title, description, and optional action button.
+/// Reusable empty state view displaying an icon, title, description,
+/// and optional action button using centralized theme tokens.
 class EmptyStateView extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -23,6 +24,8 @@ class EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppConstants.largePadding),
@@ -31,8 +34,8 @@ class EmptyStateView extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 40,
-              backgroundColor: AppColors.primaryLight,
-              child: Icon(icon, size: 40, color: AppColors.primary),
+              backgroundColor: tokens.primarySoft,
+              child: Icon(icon, size: 38, color: tokens.brandPrimary),
             ),
             const SizedBox(height: AppConstants.defaultPadding),
             Text(
@@ -40,22 +43,23 @@ class EmptyStateView extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: tokens.textPrimary,
               ),
             ),
             const SizedBox(height: AppConstants.smallPadding),
             Text(
               description,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.textSecondary),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
             ),
             if (actionText != null && onActionPressed != null) ...[
               const SizedBox(height: AppConstants.largePadding),
               CustomButton(
                 text: actionText!,
                 onPressed: onActionPressed,
-                width: 200,
+                width: 220,
               ),
             ],
           ],

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/empty_state_view.dart';
+import '../../../core/widgets/responsive_layout.dart';
 import '../../../models/booking_model.dart';
 import '../services/booking_service.dart';
 
@@ -93,6 +95,7 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
   }
 
   Future<void> _rejectRequest(BookingModel request) async {
+    final tokens = context.appColors;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -107,7 +110,7 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
+              backgroundColor: tokens.error,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -129,7 +132,6 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
               content: Text(
                 'Declined request from ${request.passengerName ?? "passenger"}.',
               ),
-              backgroundColor: AppColors.textSecondary,
             ),
           );
           _loadRequests();
@@ -149,19 +151,22 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Incoming Ride Requests'),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.primary,
+          labelColor: tokens.brandPrimary,
+          unselectedLabelColor: tokens.textSecondary,
+          indicatorColor: tokens.brandPrimary,
           indicatorWeight: 3,
           tabs: [
             Tab(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text('Pending'),
                   if (_pendingRequests.isNotEmpty) ...[
@@ -172,15 +177,15 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.warning.withValues(alpha: 0.2),
+                        color: tokens.warningSoft,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '${_pendingRequests.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFB78103),
+                          color: tokens.onWarningSoft,
                         ),
                       ),
                     ),
@@ -191,6 +196,7 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
             Tab(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text('Processed'),
                   if (_processedRequests.isNotEmpty) ...[
@@ -201,15 +207,15 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.textMuted.withValues(alpha: 0.2),
+                        color: tokens.surfaceSubtle,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '${_processedRequests.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
+                          color: tokens.textSecondary,
                         ),
                       ),
                     ),
@@ -222,9 +228,11 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [_buildPendingTab(), _buildProcessedTab()],
+          : ResponsiveContentContainer(
+              child: TabBarView(
+                controller: _tabController,
+                children: [_buildPendingTab(), _buildProcessedTab()],
+              ),
             ),
     );
   }
@@ -234,7 +242,8 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
       return const EmptyStateView(
         icon: Icons.mark_email_read_outlined,
         title: 'No Pending Requests',
-        description: 'You have answered all passenger join requests. When passengers request to join your offered rides, they will appear here.',
+        description:
+            'You have answered all passenger join requests. When passengers request to join your offered rides, they will appear here.',
       );
     }
 
@@ -256,7 +265,8 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
       return const EmptyStateView(
         icon: Icons.history_rounded,
         title: 'No Processed Requests',
-        description: 'Records of accepted, confirmed, or declined passenger requests will be listed here.',
+        description:
+            'Records of accepted, confirmed, or declined passenger requests will be listed here.',
       );
     }
 
@@ -277,16 +287,18 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
     BookingModel request, {
     required bool isPending,
   }) {
+    final tokens = context.appColors;
+
     return Container(
       margin: const EdgeInsets.only(bottom: AppConstants.defaultPadding),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(color: AppColors.border),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
+            color: tokens.shadow,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -301,14 +313,14 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.primaryLight,
+                  backgroundColor: tokens.primarySoft,
                   child: Text(
                     (request.passengerName?.isNotEmpty ?? false)
                         ? request.passengerName![0].toUpperCase()
                         : 'P',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                       fontSize: 16,
                     ),
                   ),
@@ -320,26 +332,32 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                     children: [
                       Text(
                         request.passengerName ?? 'Verified Passenger',
-                        style: const TextStyle(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.phone_outlined,
                             size: 12,
-                            color: AppColors.textSecondary,
+                            color: tokens.textSecondary,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            request.passengerPhone ?? '+91 98765 00000',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
+                          Expanded(
+                            child: Text(
+                              request.passengerPhone ?? '+91 98765 00000',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: tokens.textSecondary,
+                              ),
                             ),
                           ),
                         ],
@@ -347,7 +365,8 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                     ],
                   ),
                 ),
-                _buildStatusBadge(request.status),
+                const SizedBox(width: 8),
+                _buildStatusBadge(context, request.status),
               ],
             ),
 
@@ -359,16 +378,16 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
               children: [
                 Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.trip_origin_rounded,
                       size: 14,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
-                    Container(width: 2, height: 20, color: AppColors.border),
-                    const Icon(
+                    Container(width: 2, height: 20, color: tokens.border),
+                    Icon(
                       Icons.location_on_rounded,
                       size: 14,
-                      color: AppColors.error,
+                      color: tokens.error,
                     ),
                   ],
                 ),
@@ -379,10 +398,10 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                     children: [
                       Text(
                         request.source ?? 'Pickup Point',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -390,10 +409,10 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                       const SizedBox(height: 10),
                       Text(
                         request.destination ?? 'Drop-off Point',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -410,57 +429,61 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
+                color: tokens.surfaceSubtle,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.airline_seat_recline_normal_rounded,
-                        size: 14,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${request.seatsBooked} seat${request.seatsBooked > 1 ? "s" : ""}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.airline_seat_recline_normal_rounded,
+                          size: 14,
+                          color: tokens.brandPrimary,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        '•',
-                        style: TextStyle(color: AppColors.border),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        request.departureTime != null
-                            ? Formatters.formatTime(request.departureTime!)
-                            : 'Scheduled',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                        const SizedBox(width: 4),
+                        Text(
+                          '${request.seatsBooked} seat${request.seatsBooked > 1 ? "s" : ""}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textPrimary,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text('•', style: TextStyle(color: tokens.border)),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 14,
+                          color: tokens.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            request.departureTime != null
+                                ? Formatters.formatTime(request.departureTime!)
+                                : 'Scheduled',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     Formatters.formatCurrency(request.totalPrice),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
                   ),
                 ],
@@ -472,10 +495,7 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
             // Time requested
             Text(
               'Requested ${Formatters.formatRelativeTime(request.requestedAt)}',
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 11, color: tokens.textSecondary),
             ),
 
             // Action Buttons for Pending requests
@@ -486,8 +506,8 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                        side: const BorderSide(color: AppColors.error),
+                        foregroundColor: tokens.error,
+                        side: BorderSide(color: tokens.error),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -517,7 +537,8 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
     );
   }
 
-  Widget _buildStatusBadge(BookingStatus status) {
+  Widget _buildStatusBadge(BuildContext context, BookingStatus status) {
+    final tokens = context.appColors;
     Color bg;
     Color fg;
     String label;
@@ -525,26 +546,26 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
 
     switch (status) {
       case BookingStatus.pending:
-        bg = AppColors.warning.withValues(alpha: 0.15);
-        fg = const Color(0xFFB78103);
+        bg = tokens.warningSoft;
+        fg = tokens.onWarningSoft;
         label = 'Pending';
         icon = Icons.hourglass_top_rounded;
         break;
       case BookingStatus.accepted:
-        bg = AppColors.primaryLight;
-        fg = AppColors.primaryDark;
+        bg = tokens.primarySoft;
+        fg = tokens.onPrimarySoft;
         label = 'Accepted';
         icon = Icons.check_circle_rounded;
         break;
       case BookingStatus.rejected:
-        bg = AppColors.error.withValues(alpha: 0.12);
-        fg = AppColors.error;
+        bg = tokens.errorSoft;
+        fg = tokens.onErrorSoft;
         label = 'Declined';
         icon = Icons.cancel_rounded;
         break;
       case BookingStatus.cancelled:
-        bg = AppColors.textMuted.withValues(alpha: 0.15);
-        fg = AppColors.textSecondary;
+        bg = tokens.surfaceSubtle;
+        fg = tokens.textSecondary;
         label = 'Cancelled';
         icon = Icons.block_rounded;
         break;
@@ -554,7 +575,7 @@ class _DriverRequestsScreenState extends State<DriverRequestsScreen>
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppConstants.radiusPill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

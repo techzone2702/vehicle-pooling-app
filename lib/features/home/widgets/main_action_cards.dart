@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 
 /// The two primary action cards on the dashboard: "Offer a Ride" and "Find a Ride".
@@ -10,6 +11,10 @@ class MainActionCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+    final cardColor = Theme.of(context).colorScheme.surface;
+    final secondaryAccent = Theme.of(context).colorScheme.secondary;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         // If width is generous (tablet/web), render side by side; otherwise vertically stacked
@@ -21,13 +26,13 @@ class MainActionCards extends StatelessWidget {
           description: 'Have empty seats? Share your journey with others.',
           buttonText: 'Offer a Ride',
           icon: Icons.directions_car_rounded,
-          iconColor: AppColors.primary,
+          iconColor: tokens.brandPrimary,
           buttonBg: AppColors.primary,
-          cardBg: Colors.white,
-          accentBorder: AppColors.primary.withValues(alpha: 0.25),
+          cardBg: cardColor,
+          accentBorder: tokens.brandPrimary.withValues(alpha: 0.28),
           badgeText: 'Driver',
-          badgeBg: AppColors.primaryLight,
-          badgeColor: AppColors.primaryDark,
+          badgeBg: tokens.primarySoft,
+          badgeColor: tokens.onPrimarySoft,
           onTap: () => Navigator.pushNamed(context, AppRoutes.offerRide),
         );
 
@@ -37,13 +42,13 @@ class MainActionCards extends StatelessWidget {
           description: 'Going somewhere? Find people travelling your way.',
           buttonText: 'Find a Ride',
           icon: Icons.explore_rounded,
-          iconColor: AppColors.secondary,
+          iconColor: secondaryAccent,
           buttonBg: AppColors.secondary,
-          cardBg: Colors.white,
-          accentBorder: AppColors.secondary.withValues(alpha: 0.25),
+          cardBg: cardColor,
+          accentBorder: secondaryAccent.withValues(alpha: 0.28),
           badgeText: 'Passenger',
-          badgeBg: AppColors.secondaryLight,
-          badgeColor: AppColors.secondary,
+          badgeBg: tokens.secondarySoft,
+          badgeColor: tokens.onSecondarySoft,
           onTap: () => Navigator.pushNamed(context, AppRoutes.findRide),
         );
 
@@ -84,21 +89,23 @@ class MainActionCards extends StatelessWidget {
     required Color badgeColor,
     required VoidCallback onTap,
   }) {
+    final tokens = context.appColors;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
         child: Container(
           padding: const EdgeInsets.all(AppConstants.defaultPadding),
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
             border: Border.all(color: accentBorder, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
+                color: tokens.shadow,
+                blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
             ],
@@ -124,7 +131,9 @@ class MainActionCards extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: badgeBg,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusPill,
+                      ),
                     ),
                     child: Text(
                       badgeText,
@@ -142,14 +151,16 @@ class MainActionCards extends StatelessWidget {
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: tokens.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 description,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textSecondary, height: 1.4),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 16),
               SizedBox(

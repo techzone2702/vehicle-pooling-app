@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
+import '../../../core/widgets/responsive_layout.dart';
 
 /// Screen for managing registered vehicles.
 class VehicleScreen extends StatelessWidget {
@@ -9,6 +11,8 @@ class VehicleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Scaffold(
       appBar: AppBar(title: const Text('My Vehicles')),
       floatingActionButton: FloatingActionButton.extended(
@@ -20,27 +24,35 @@ class VehicleScreen extends StatelessWidget {
           );
         },
         backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Add Vehicle', style: TextStyle(color: Colors.white)),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Add Vehicle'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppConstants.defaultPadding),
-        children: const [
-          Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: AppColors.primaryLight,
-                child: Icon(Icons.directions_car, color: AppColors.primary),
-              ),
-              title: Text('Honda City (2022)'),
-              subtitle: Text('License: KA-01-AB-1234 • 4 Seats'),
-              trailing: Chip(
-                label: Text('Verified', style: TextStyle(fontSize: 12)),
-                backgroundColor: AppColors.primaryLight,
+      body: ResponsiveContentContainer(
+        child: ListView(
+          padding: const EdgeInsets.all(AppConstants.defaultPadding),
+          children: [
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: tokens.primarySoft,
+                  child: Icon(Icons.directions_car, color: tokens.brandPrimary),
+                ),
+                title: const Text('Honda City (2022)'),
+                subtitle: const Text('License: KA-01-AB-1234 • 4 Seats'),
+                trailing: Chip(
+                  label: Text(
+                    'Verified',
+                    style: TextStyle(fontSize: 12, color: tokens.onPrimarySoft),
+                  ),
+                  backgroundColor: tokens.primarySoft,
+                  side: BorderSide.none,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

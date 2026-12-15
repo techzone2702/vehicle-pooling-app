@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/empty_state_view.dart';
+import '../../../core/widgets/responsive_layout.dart';
 import '../../../models/booking_model.dart';
 import '../services/booking_service.dart';
 
@@ -71,6 +72,7 @@ class _BookingScreenState extends State<BookingScreen>
   }
 
   Future<void> _cancelBooking(BookingModel booking) async {
+    final tokens = context.appColors;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -85,7 +87,7 @@ class _BookingScreenState extends State<BookingScreen>
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
+              backgroundColor: tokens.error,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -103,10 +105,7 @@ class _BookingScreenState extends State<BookingScreen>
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Join request cancelled successfully.'),
-            backgroundColor: AppColors.textSecondary,
-          ),
+          const SnackBar(content: Text('Join request cancelled successfully.')),
         );
         _loadBookings();
       }
@@ -115,22 +114,30 @@ class _BookingScreenState extends State<BookingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Bookings'),
         automaticallyImplyLeading: !widget.isTab,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.primary,
+          labelColor: tokens.brandPrimary,
+          unselectedLabelColor: tokens.textSecondary,
+          indicatorColor: tokens.brandPrimary,
           indicatorWeight: 3,
           tabs: [
             Tab(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Sent Requests'),
+                  const Flexible(
+                    child: Text(
+                      'Sent Requests',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   if (_activeRequests.isNotEmpty) ...[
                     const SizedBox(width: 6),
                     Container(
@@ -139,15 +146,15 @@ class _BookingScreenState extends State<BookingScreen>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.15),
+                        color: tokens.primarySoft,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '${_activeRequests.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: tokens.onPrimarySoft,
                         ),
                       ),
                     ),
@@ -158,8 +165,14 @@ class _BookingScreenState extends State<BookingScreen>
             Tab(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Booking History'),
+                  const Flexible(
+                    child: Text(
+                      'Booking History',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   if (_historyRequests.isNotEmpty) ...[
                     const SizedBox(width: 6),
                     Container(
@@ -168,15 +181,15 @@ class _BookingScreenState extends State<BookingScreen>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.textMuted.withValues(alpha: 0.2),
+                        color: tokens.surfaceSubtle,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '${_historyRequests.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
+                          color: tokens.textSecondary,
                         ),
                       ),
                     ),
@@ -189,9 +202,14 @@ class _BookingScreenState extends State<BookingScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [_buildActiveRequestsTab(), _buildHistoryRequestsTab()],
+          : ResponsiveContentContainer(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildActiveRequestsTab(),
+                  _buildHistoryRequestsTab(),
+                ],
+              ),
             ),
     );
   }
@@ -201,7 +219,8 @@ class _BookingScreenState extends State<BookingScreen>
       return EmptyStateView(
         icon: Icons.bookmark_border_rounded,
         title: 'No Sent Requests',
-        description: 'You haven\'t requested to join any rides yet. Search for available rides and send requests to carpoolers.',
+        description:
+            'You haven\'t requested to join any rides yet. Search for available rides and send requests to carpoolers.',
         actionText: 'Find a Ride',
         onActionPressed: () => Navigator.pushNamed(context, AppRoutes.findRide),
       );
@@ -225,7 +244,8 @@ class _BookingScreenState extends State<BookingScreen>
       return const EmptyStateView(
         icon: Icons.history_rounded,
         title: 'No Booking History',
-        description: 'Past completed trips, rejected join requests, or cancelled bookings will be safely archived here.',
+        description:
+            'Past completed trips, rejected join requests, or cancelled bookings will be safely archived here.',
       );
     }
 
@@ -243,18 +263,20 @@ class _BookingScreenState extends State<BookingScreen>
   }
 
   Widget _buildBookingCard(BookingModel booking, {required bool isHistory}) {
-    final statusBadge = _buildStatusBadge(booking.status);
+    final tokens = context.appColors;
+    final secondaryColor = Theme.of(context).colorScheme.secondary;
+    final statusBadge = _buildStatusBadge(context, booking.status);
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppConstants.defaultPadding),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(color: AppColors.border),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
+            color: tokens.shadow,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -268,28 +290,35 @@ class _BookingScreenState extends State<BookingScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      booking.status == BookingStatus.accepted
-                          ? Icons.verified_rounded
-                          : Icons.bookmark_rounded,
-                      size: 18,
-                      color: booking.status == BookingStatus.accepted
-                          ? AppColors.primary
-                          : AppColors.secondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Booking #${booking.id.toUpperCase()}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        booking.status == BookingStatus.accepted
+                            ? Icons.verified_rounded
+                            : Icons.bookmark_rounded,
+                        size: 18,
+                        color: booking.status == BookingStatus.accepted
+                            ? tokens.brandPrimary
+                            : secondaryColor,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Booking #${booking.id.toUpperCase()}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 statusBadge,
               ],
             ),
@@ -302,16 +331,16 @@ class _BookingScreenState extends State<BookingScreen>
               children: [
                 Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.trip_origin_rounded,
                       size: 14,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
-                    Container(width: 2, height: 22, color: AppColors.border),
-                    const Icon(
+                    Container(width: 2, height: 22, color: tokens.border),
+                    Icon(
                       Icons.location_on_rounded,
                       size: 14,
-                      color: AppColors.error,
+                      color: tokens.error,
                     ),
                   ],
                 ),
@@ -322,10 +351,10 @@ class _BookingScreenState extends State<BookingScreen>
                     children: [
                       Text(
                         booking.source ?? 'Pickup Point',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -333,10 +362,10 @@ class _BookingScreenState extends State<BookingScreen>
                       const SizedBox(height: 12),
                       Text(
                         booking.destination ?? 'Drop-off Destination',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -353,51 +382,55 @@ class _BookingScreenState extends State<BookingScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
+                color: tokens.surfaceSubtle,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        booking.departureTime != null
-                            ? Formatters.formatTime(booking.departureTime!)
-                            : 'Scheduled',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 14,
+                          color: tokens.textSecondary,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        '•',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${booking.seatsBooked} seat${booking.seatsBooked > 1 ? "s" : ""}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            booking.departureTime != null
+                                ? Formatters.formatTime(booking.departureTime!)
+                                : 'Scheduled',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text('•', style: TextStyle(color: tokens.textSecondary)),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${booking.seatsBooked} seat${booking.seatsBooked > 1 ? "s" : ""}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     Formatters.formatCurrency(booking.totalPrice),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
                   ),
                 ],
@@ -410,32 +443,39 @@ class _BookingScreenState extends State<BookingScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Requested ${Formatters.formatRelativeTime(booking.requestedAt)}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Text(
+                      'Requested ${Formatters.formatRelativeTime(booking.requestedAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: tokens.textSecondary,
+                      ),
                     ),
                   ),
                   InkWell(
                     onTap: () => _cancelBooking(booking),
                     borderRadius: BorderRadius.circular(6),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.close_rounded,
                             size: 14,
-                            color: AppColors.error,
+                            color: tokens.error,
                           ),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           Text(
                             'Cancel Request',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.error,
+                              color: tokens.error,
                             ),
                           ),
                         ],
@@ -452,24 +492,24 @@ class _BookingScreenState extends State<BookingScreen>
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: tokens.primarySoft,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(
                       Icons.check_circle_outline_rounded,
                       size: 16,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'Ride confirmed! Be at the pickup spot 5 mins before departure.',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.primaryDark,
+                          color: tokens.onPrimarySoft,
                         ),
                       ),
                     ),
@@ -483,7 +523,8 @@ class _BookingScreenState extends State<BookingScreen>
     );
   }
 
-  Widget _buildStatusBadge(BookingStatus status) {
+  Widget _buildStatusBadge(BuildContext context, BookingStatus status) {
+    final tokens = context.appColors;
     Color bg;
     Color fg;
     String label;
@@ -491,26 +532,26 @@ class _BookingScreenState extends State<BookingScreen>
 
     switch (status) {
       case BookingStatus.pending:
-        bg = AppColors.warning.withValues(alpha: 0.15);
-        fg = const Color(0xFFB78103);
+        bg = tokens.warningSoft;
+        fg = tokens.onWarningSoft;
         label = 'Pending';
         icon = Icons.hourglass_top_rounded;
         break;
       case BookingStatus.accepted:
-        bg = AppColors.primaryLight;
-        fg = AppColors.primaryDark;
+        bg = tokens.primarySoft;
+        fg = tokens.onPrimarySoft;
         label = 'Accepted';
         icon = Icons.check_circle_rounded;
         break;
       case BookingStatus.rejected:
-        bg = AppColors.error.withValues(alpha: 0.12);
-        fg = AppColors.error;
+        bg = tokens.errorSoft;
+        fg = tokens.onErrorSoft;
         label = 'Rejected';
         icon = Icons.cancel_rounded;
         break;
       case BookingStatus.cancelled:
-        bg = AppColors.textMuted.withValues(alpha: 0.15);
-        fg = AppColors.textSecondary;
+        bg = tokens.surfaceSubtle;
+        fg = tokens.textSecondary;
         label = 'Cancelled';
         icon = Icons.block_rounded;
         break;
@@ -520,7 +561,7 @@ class _BookingScreenState extends State<BookingScreen>
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppConstants.radiusPill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

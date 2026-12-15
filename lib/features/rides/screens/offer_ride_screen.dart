@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../../../core/widgets/responsive_layout.dart';
 import '../../../models/ride_model.dart';
 import '../../../models/vehicle_model.dart';
 import '../../vehicle/services/vehicle_service.dart';
@@ -76,18 +77,6 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
       initialDate: _selectedDate ?? now,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 60)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null) {
@@ -102,18 +91,6 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: _selectedTime ?? TimeOfDay.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null) {
@@ -219,15 +196,15 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
   }
 
   void _showSuccessDialog(RideModel ride) {
+    final tokens = context.appColors;
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
-              AppConstants.borderRadius * 1.5,
-            ),
+            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
           ),
           contentPadding: const EdgeInsets.all(AppConstants.largePadding),
           content: Column(
@@ -235,13 +212,13 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryLight,
+                decoration: BoxDecoration(
+                  color: tokens.primarySoft,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_circle_rounded,
-                  color: AppColors.primary,
+                  color: tokens.brandPrimary,
                   size: 48,
                 ),
               ),
@@ -251,71 +228,74 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
                 textAlign: TextAlign.center,
                 style: Theme.of(dialogContext).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: tokens.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Your ride has been scheduled and added to your in-memory list.',
                 textAlign: TextAlign.center,
-                style: Theme.of(dialogContext).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textSecondary),
+                style: Theme.of(
+                  dialogContext,
+                ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
               ),
               const SizedBox(height: AppConstants.defaultPadding),
               Container(
                 padding: const EdgeInsets.all(AppConstants.defaultPadding),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundLight,
+                  color: tokens.surfaceSubtle,
                   borderRadius: BorderRadius.circular(
                     AppConstants.borderRadius,
                   ),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: tokens.border),
                 ),
                 child: Column(
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.trip_origin_rounded,
                           size: 14,
-                          color: AppColors.primary,
+                          color: tokens.brandPrimary,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             ride.source,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
+                              color: tokens.textPrimary,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
                       child: SizedBox(
                         height: 12,
                         child: VerticalDivider(
                           thickness: 1.5,
-                          color: AppColors.border,
+                          color: tokens.border,
                         ),
                       ),
                     ),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on_rounded,
                           size: 14,
-                          color: AppColors.error,
+                          color: tokens.error,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             ride.destination,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
+                              color: tokens.textPrimary,
                             ),
                           ),
                         ),
@@ -327,13 +307,17 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
                       children: [
                         Text(
                           Formatters.formatDate(ride.departureTime),
-                          style: const TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: tokens.textSecondary,
+                          ),
                         ),
                         Text(
                           Formatters.formatTime(ride.departureTime),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
+                            color: tokens.textPrimary,
                           ),
                         ),
                       ],
@@ -344,14 +328,17 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
                       children: [
                         Text(
                           '${ride.availableSeats} seats',
-                          style: const TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: tokens.textSecondary,
+                          ),
                         ),
                         Text(
                           Formatters.formatCurrency(ride.pricePerSeat),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                            color: tokens.brandPrimary,
                           ),
                         ),
                       ],
@@ -385,309 +372,319 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         title: const Text('Offer a Ride'),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppConstants.defaultPadding,
-                vertical: AppConstants.smallPadding,
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildSectionCard(
-                      title: 'Journey Details',
-                      icon: Icons.alt_route_rounded,
-                      children: [
-                        CustomTextField(
-                          controller: _sourceController,
-                          label: 'Leaving From',
-                          hintText:
-                              'Pickup address, metro station, or landmark',
-                          prefixIcon: Icons.trip_origin_rounded,
-                          validator: (value) {
-                            final trimmed = value?.trim() ?? '';
-                            if (trimmed.isEmpty) {
-                              return 'Please enter departure location';
-                            }
-                            if (trimmed.length < 3) {
-                              return 'Location must be at least 3 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: AppConstants.defaultPadding),
-                        CustomTextField(
-                          controller: _destinationController,
-                          label: 'Going To',
-                          hintText: 'Destination address, office, or landmark',
-                          prefixIcon: Icons.location_on_rounded,
-                          validator: (value) {
-                            final trimmed = value?.trim() ?? '';
-                            if (trimmed.isEmpty) {
-                              return 'Please enter destination';
-                            }
-                            if (trimmed.length < 3) {
-                              return 'Location must be at least 3 characters';
-                            }
-                            if (trimmed.toLowerCase() ==
-                                _sourceController.text.trim().toLowerCase()) {
-                              return 'Source and destination cannot be identical';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: AppConstants.defaultPadding),
+        child: ResponsiveContentContainer(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.defaultPadding,
+              vertical: AppConstants.smallPadding,
+            ),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSectionCard(
+                    title: 'Journey Details',
+                    icon: Icons.alt_route_rounded,
+                    children: [
+                      CustomTextField(
+                        controller: _sourceController,
+                        label: 'Leaving From',
+                        hintText: 'Pickup address, metro station, or landmark',
+                        prefixIcon: Icons.trip_origin_rounded,
+                        validator: (value) {
+                          final trimmed = value?.trim() ?? '';
+                          if (trimmed.isEmpty) {
+                            return 'Please enter departure location';
+                          }
+                          if (trimmed.length < 3) {
+                            return 'Location must be at least 3 characters';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: AppConstants.defaultPadding),
+                      CustomTextField(
+                        controller: _destinationController,
+                        label: 'Going To',
+                        hintText: 'Destination address, office, or landmark',
+                        prefixIcon: Icons.location_on_rounded,
+                        validator: (value) {
+                          final trimmed = value?.trim() ?? '';
+                          if (trimmed.isEmpty) {
+                            return 'Please enter destination';
+                          }
+                          if (trimmed.length < 3) {
+                            return 'Location must be at least 3 characters';
+                          }
+                          if (trimmed.toLowerCase() ==
+                              _sourceController.text.trim().toLowerCase()) {
+                            return 'Source and destination cannot be identical';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: AppConstants.defaultPadding),
 
-                        // Departure Date and Time row
-                        Row(
-                          children: [
-                            // Date Selector
-                            Expanded(
-                              child: _buildSelectorTile(
-                                label: 'Departure Date',
-                                value: _selectedDate != null
-                                    ? Formatters.formatDate(_selectedDate!)
-                                    : 'Select Date',
-                                icon: Icons.calendar_today_rounded,
-                                onTap: _pickDate,
-                              ),
+                      // Departure Date and Time row
+                      Row(
+                        children: [
+                          // Date Selector
+                          Expanded(
+                            child: _buildSelectorTile(
+                              label: 'Departure Date',
+                              value: _selectedDate != null
+                                  ? Formatters.formatDate(_selectedDate!)
+                                  : 'Select Date',
+                              icon: Icons.calendar_today_rounded,
+                              onTap: _pickDate,
                             ),
-                            const SizedBox(width: AppConstants.defaultPadding),
-                            // Time Selector
-                            Expanded(
-                              child: _buildSelectorTile(
-                                label: 'Departure Time',
-                                value: _selectedTime != null
-                                    ? _selectedTime!.format(context)
-                                    : 'Select Time',
-                                icon: Icons.access_time_rounded,
-                                onTap: _pickTime,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_dateTimeError != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _dateTimeError!,
-                            style: const TextStyle(
-                              color: AppColors.error,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          ),
+                          const SizedBox(width: AppConstants.defaultPadding),
+                          // Time Selector
+                          Expanded(
+                            child: _buildSelectorTile(
+                              label: 'Departure Time',
+                              value: _selectedTime != null
+                                  ? _selectedTime!.format(context)
+                                  : 'Select Time',
+                              icon: Icons.access_time_rounded,
+                              onTap: _pickTime,
                             ),
                           ),
                         ],
+                      ),
+                      if (_dateTimeError != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _dateTimeError!,
+                          style: TextStyle(
+                            color: tokens.error,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ],
-                    ),
+                    ],
+                  ),
 
-                    const SizedBox(height: AppConstants.largePadding),
+                  const SizedBox(height: AppConstants.largePadding),
 
-                    _buildSectionCard(
-                      title: 'Ride Information',
-                      icon: Icons.airline_seat_recline_normal_rounded,
-                      children: [
-                        // Available Seats Stepper
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Available Seats',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardTheme.color,
-                                borderRadius: BorderRadius.circular(
-                                  AppConstants.borderRadius,
+                  _buildSectionCard(
+                    title: 'Ride Information',
+                    icon: Icons.airline_seat_recline_normal_rounded,
+                    children: [
+                      // Available Seats Stepper
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Available Seats',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: tokens.textPrimary,
                                 ),
-                                border: Border.all(color: AppColors.border),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(
+                                AppConstants.borderRadius,
                               ),
-                              child: Row(
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.remove_circle_outline_rounded,
-                                    ),
-                                    color: _availableSeats > 1
-                                        ? AppColors.primary
-                                        : AppColors.textMuted,
-                                    onPressed: _decrementSeats,
+                              border: Border.all(color: tokens.border),
+                            ),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.remove_circle_outline_rounded,
                                   ),
-                                  const Spacer(),
-                                  Row(
+                                  color: _availableSeats > 1
+                                      ? tokens.brandPrimary
+                                      : tokens.textMuted,
+                                  onPressed: _decrementSeats,
+                                ),
+                                Expanded(
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
                                         '$_availableSeats',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
+                                          color: tokens.textPrimary,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(
-                                        _availableSeats == 1
-                                            ? 'Passenger Seat'
-                                            : 'Passenger Seats',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const Spacer(),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.add_circle_outline_rounded,
-                                    ),
-                                    color: _availableSeats < 7
-                                        ? AppColors.primary
-                                        : AppColors.textMuted,
-                                    onPressed: _incrementSeats,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: AppConstants.defaultPadding),
-
-                        // Price Per Passenger Field
-                        CustomTextField(
-                          controller: _priceController,
-                          label: 'Price Per Passenger (₹)',
-                          hintText: 'e.g. 150',
-                          prefixIcon: Icons.currency_rupee_rounded,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          validator: (value) {
-                            final trimmed = value?.trim() ?? '';
-                            if (trimmed.isEmpty) {
-                              return 'Please enter price per seat';
-                            }
-                            final parsed = double.tryParse(trimmed);
-                            if (parsed == null || parsed <= 0) {
-                              return 'Price must be a valid positive amount';
-                            }
-                            return null;
-                          },
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: AppConstants.largePadding),
-
-                    _buildSectionCard(
-                      title: 'Vehicle & Additional Instructions',
-                      icon: Icons.directions_car_rounded,
-                      children: [
-                        // Vehicle Selection Dropdown
-                        Text(
-                          'Select Vehicle',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).cardTheme.color,
-                            borderRadius: BorderRadius.circular(
-                              AppConstants.borderRadius,
-                            ),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<VehicleModel>(
-                              value: _selectedVehicle,
-                              isExpanded: true,
-                              icon: const Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                              ),
-                              items: _vehicles.map((v) {
-                                return DropdownMenuItem<VehicleModel>(
-                                  value: v,
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.directions_car_filled_rounded,
-                                        size: 20,
-                                        color: AppColors.primary,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
+                                      Flexible(
                                         child: Text(
-                                          '${v.displayName} • ${v.licensePlate}',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w500,
-                                          ),
+                                          _availableSeats == 1
+                                              ? 'Passenger Seat'
+                                              : 'Passenger Seats',
                                           overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: tokens.textSecondary,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: (vehicle) {
-                                setState(() {
-                                  _selectedVehicle = vehicle;
-                                });
-                              },
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                  ),
+                                  color: _availableSeats < 7
+                                      ? tokens.brandPrimary
+                                      : tokens.textMuted,
+                                  onPressed: _incrementSeats,
+                                ),
+                              ],
                             ),
                           ),
+                        ],
+                      ),
+
+                      const SizedBox(height: AppConstants.defaultPadding),
+
+                      // Price Per Passenger Field
+                      CustomTextField(
+                        controller: _priceController,
+                        label: 'Price Per Passenger (₹)',
+                        hintText: 'e.g. 150',
+                        prefixIcon: Icons.currency_rupee_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
+                        validator: (value) {
+                          final trimmed = value?.trim() ?? '';
+                          if (trimmed.isEmpty) {
+                            return 'Please enter price per seat';
+                          }
+                          final parsed = double.tryParse(trimmed);
+                          if (parsed == null || parsed <= 0) {
+                            return 'Price must be a valid positive amount';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
 
-                        const SizedBox(height: AppConstants.defaultPadding),
+                  const SizedBox(height: AppConstants.largePadding),
 
-                        // Additional Instructions Field
-                        CustomTextField(
-                          controller: _notesController,
-                          label: 'Additional Instructions (Optional)',
-                          hintText: 'e.g. Pickup near gate 2, AC will be on, small luggage only',
-                          prefixIcon: Icons.notes_rounded,
-                          maxLines: 3,
+                  _buildSectionCard(
+                    title: 'Vehicle & Additional Instructions',
+                    icon: Icons.directions_car_rounded,
+                    children: [
+                      // Vehicle Selection Dropdown
+                      Text(
+                        'Select Vehicle',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(
+                            AppConstants.borderRadius,
+                          ),
+                          border: Border.all(color: tokens.border),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<VehicleModel>(
+                            value: _selectedVehicle,
+                            isExpanded: true,
+                            dropdownColor: tokens.surfaceElevated,
+                            icon: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: tokens.textSecondary,
+                            ),
+                            items: _vehicles.map((v) {
+                              return DropdownMenuItem<VehicleModel>(
+                                value: v,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.directions_car_filled_rounded,
+                                      size: 20,
+                                      color: tokens.brandPrimary,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        '${v.displayName} • ${v.licensePlate}',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: tokens.textPrimary,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (vehicle) {
+                              setState(() {
+                                _selectedVehicle = vehicle;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
 
-                    const SizedBox(height: AppConstants.largePadding * 1.5),
+                      const SizedBox(height: AppConstants.defaultPadding),
 
-                    // Publish Ride Button
-                    CustomButton(
-                      text: 'Publish Ride',
-                      icon: Icons.check_circle_outline_rounded,
-                      isLoading: _isSubmitting,
-                      onPressed: _handlePublishRide,
-                    ),
+                      // Additional Instructions Field
+                      CustomTextField(
+                        controller: _notesController,
+                        label: 'Additional Instructions (Optional)',
+                        hintText:
+                            'e.g. Pickup near gate 2, AC will be on, small luggage only',
+                        prefixIcon: Icons.notes_rounded,
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
 
-                    const SizedBox(height: AppConstants.largePadding),
-                  ],
-                ),
+                  const SizedBox(height: AppConstants.largePadding * 1.5),
+
+                  // Publish Ride Button
+                  CustomButton(
+                    text: 'Publish Ride',
+                    icon: Icons.check_circle_outline_rounded,
+                    isLoading: _isSubmitting,
+                    onPressed: _handlePublishRide,
+                  ),
+
+                  const SizedBox(height: AppConstants.largePadding),
+                ],
               ),
             ),
           ),
@@ -701,17 +698,17 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
     required IconData icon,
     required List<Widget> children,
   }) {
+    final tokens = context.appColors;
+
     return Container(
       padding: const EdgeInsets.all(AppConstants.defaultPadding),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
-        ),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: tokens.shadow,
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -722,13 +719,15 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, color: AppColors.primary, size: 20),
+              Icon(icon, color: tokens.brandPrimary, size: 20),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: tokens.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -746,13 +745,17 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
+    final tokens = context.appColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: tokens.textPrimary,
+          ),
         ),
         const SizedBox(height: 6),
         InkWell(
@@ -761,20 +764,21 @@ class _OfferRideScreenState extends State<OfferRideScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
+              color: tokens.surfaceSubtle,
               borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: tokens.border),
             ),
             child: Row(
               children: [
-                Icon(icon, size: 18, color: AppColors.textSecondary),
+                Icon(icon, size: 18, color: tokens.textSecondary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
+                      color: tokens.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),

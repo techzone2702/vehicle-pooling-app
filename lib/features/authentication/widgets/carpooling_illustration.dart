@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 
 /// A custom-composed, modern illustration representing carpooling and shared mobility.
 class CarpoolingIllustration extends StatelessWidget {
@@ -11,6 +11,10 @@ class CarpoolingIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+    final secondaryColor = Theme.of(context).colorScheme.secondary;
+    final hubSurface = tokens.surfaceElevated;
+
     return SizedBox(
       height: height,
       width: double.infinity,
@@ -26,8 +30,8 @@ class CarpoolingIllustration extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primaryLight.withValues(alpha: 0.8),
-                    AppColors.primaryLight.withValues(alpha: 0.1),
+                    tokens.primarySoft.withValues(alpha: 0.85),
+                    tokens.primarySoft.withValues(alpha: 0.12),
                     Colors.transparent,
                   ],
                   stops: const [0.3, 0.7, 1.0],
@@ -42,7 +46,7 @@ class CarpoolingIllustration extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.18),
+                  color: tokens.brandPrimary.withValues(alpha: 0.22),
                   width: 2,
                 ),
               ),
@@ -52,20 +56,21 @@ class CarpoolingIllustration extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: hubSurface,
                 shape: BoxShape.circle,
+                border: Border.all(color: tokens.border),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.18),
+                    color: tokens.brandPrimary.withValues(alpha: 0.18),
                     blurRadius: 24,
                     offset: const Offset(0, 10),
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.directions_car_filled_rounded,
                 size: 56,
-                color: AppColors.primary,
+                color: tokens.brandPrimary,
               ),
             ),
 
@@ -76,9 +81,9 @@ class CarpoolingIllustration extends StatelessWidget {
               child: _buildBadge(
                 context,
                 icon: Icons.my_location,
-                iconColor: AppColors.primary,
+                iconColor: tokens.brandPrimary,
                 label: 'Pickup',
-                backgroundColor: Colors.white,
+                backgroundColor: hubSurface,
               ),
             ),
 
@@ -89,9 +94,9 @@ class CarpoolingIllustration extends StatelessWidget {
               child: _buildBadge(
                 context,
                 icon: Icons.location_on_rounded,
-                iconColor: AppColors.error,
+                iconColor: tokens.error,
                 label: 'Destination',
-                backgroundColor: Colors.white,
+                backgroundColor: hubSurface,
               ),
             ),
 
@@ -105,27 +110,23 @@ class CarpoolingIllustration extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryLight,
-                  borderRadius: BorderRadius.circular(20),
+                  color: tokens.secondarySoft,
+                  borderRadius: BorderRadius.circular(AppConstants.radiusPill),
                   border: Border.all(
-                    color: AppColors.secondary.withValues(alpha: 0.3),
+                    color: secondaryColor.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.group_rounded,
-                      size: 15,
-                      color: AppColors.secondary,
-                    ),
-                    SizedBox(width: 4),
+                    Icon(Icons.group_rounded, size: 15, color: secondaryColor),
+                    const SizedBox(width: 4),
                     Text(
                       '3 Shared',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.secondary,
+                        color: tokens.onSecondarySoft,
                       ),
                     ),
                   ],
@@ -143,23 +144,27 @@ class CarpoolingIllustration extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
-                  borderRadius: BorderRadius.circular(20),
+                  color: tokens.primarySoft,
+                  borderRadius: BorderRadius.circular(AppConstants.radiusPill),
                   border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.3),
+                    color: tokens.brandPrimary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.eco_rounded, size: 15, color: AppColors.primary),
-                    SizedBox(width: 4),
+                    Icon(
+                      Icons.eco_rounded,
+                      size: 15,
+                      color: tokens.brandPrimary,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
                       'Eco Commute',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.primaryDark,
+                        color: tokens.onPrimarySoft,
                       ),
                     ),
                   ],
@@ -179,14 +184,17 @@ class CarpoolingIllustration extends StatelessWidget {
     required String label,
     required Color backgroundColor,
   }) {
+    final tokens = context.appColors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppConstants.borderRadius),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: tokens.shadow,
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -199,10 +207,10 @@ class CarpoolingIllustration extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: tokens.textPrimary,
             ),
           ),
         ],

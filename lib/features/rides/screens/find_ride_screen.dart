@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/loading_indicator.dart';
+import '../../../core/widgets/responsive_layout.dart';
 import '../services/ride_service.dart';
 import '../widgets/ride_result_card.dart';
 
@@ -130,18 +131,6 @@ class _FindRideScreenState extends State<FindRideScreen> {
       initialDate: _selectedDate.isBefore(today) ? today : _selectedDate,
       firstDate: today,
       lastDate: today.add(const Duration(days: 60)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null) {
@@ -214,31 +203,27 @@ class _FindRideScreenState extends State<FindRideScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceLight,
       appBar: AppBar(
         title: const Text('Find a Ride'),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppConstants.defaultPadding,
-                vertical: AppConstants.smallPadding,
-              ),
-              children: [
-                // Top Search Panel
-                _buildSearchCard(),
-
-                const SizedBox(height: AppConstants.defaultPadding),
-
-                // Search Results / Loading / Empty States
-                _buildContentArea(),
-              ],
+        child: ResponsiveContentContainer(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppConstants.defaultPadding,
+              vertical: AppConstants.smallPadding,
             ),
+            children: [
+              // Top Search Panel
+              _buildSearchCard(),
+
+              const SizedBox(height: AppConstants.defaultPadding),
+
+              // Search Results / Loading / Empty States
+              _buildContentArea(),
+            ],
           ),
         ),
       ),
@@ -246,17 +231,17 @@ class _FindRideScreenState extends State<FindRideScreen> {
   }
 
   Widget _buildSearchCard() {
+    final tokens = context.appColors;
+
     return Container(
       padding: const EdgeInsets.all(AppConstants.defaultPadding),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.12),
-        ),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: tokens.shadow,
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -269,17 +254,21 @@ class _FindRideScreenState extends State<FindRideScreen> {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.saved_search_rounded,
-                  color: AppColors.primary,
+                  color: tokens.brandPrimary,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Search Available Rides',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                Expanded(
+                  child: Text(
+                    'Search Available Rides',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: tokens.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -337,13 +326,13 @@ class _FindRideScreenState extends State<FindRideScreen> {
                 // Swap locations button
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.primaryLight,
+                    color: tokens.primarySoft,
                     shape: BoxShape.circle,
                   ),
                   child: IconButton(
                     onPressed: _swapLocations,
                     icon: const Icon(Icons.swap_vert_rounded),
-                    color: AppColors.primary,
+                    color: tokens.brandPrimary,
                     tooltip: 'Swap locations',
                   ),
                 ),
@@ -362,46 +351,49 @@ class _FindRideScreenState extends State<FindRideScreen> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundLight,
+                  color: tokens.surfaceSubtle,
                   borderRadius: BorderRadius.circular(
                     AppConstants.borderRadius,
                   ),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: tokens.border),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today_rounded,
                       size: 18,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
                     const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Travel Date',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Travel Date',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: tokens.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          Formatters.formatDate(_selectedDate),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                          const SizedBox(height: 2),
+                          Text(
+                            Formatters.formatDate(_selectedDate),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: tokens.textPrimary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const Spacer(),
-                    const Icon(
+                    Icon(
                       Icons.arrow_drop_down_rounded,
-                      color: AppColors.textSecondary,
+                      color: tokens.textSecondary,
                     ),
                   ],
                 ),
@@ -424,6 +416,8 @@ class _FindRideScreenState extends State<FindRideScreen> {
   }
 
   Widget _buildContentArea() {
+    final tokens = context.appColors;
+
     if (_isSearching) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: AppConstants.largePadding * 2),
@@ -453,21 +447,21 @@ class _FindRideScreenState extends State<FindRideScreen> {
               '${rides.length} ${rides.length == 1 ? 'Ride' : 'Rides'} Available',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: tokens.textPrimary,
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
+                color: tokens.primarySoft,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'Sorted by earliest departure',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDark,
+                  color: tokens.onPrimarySoft,
                 ),
               ),
             ),
@@ -480,27 +474,28 @@ class _FindRideScreenState extends State<FindRideScreen> {
   }
 
   Widget _buildInitialDiscoveryView() {
+    final tokens = context.appColors;
+    final secondaryColor = Theme.of(context).colorScheme.secondary;
+
     return Container(
       padding: const EdgeInsets.all(AppConstants.largePadding),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.12),
-        ),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
+            decoration: BoxDecoration(
+              color: tokens.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.explore_rounded,
               size: 40,
-              color: AppColors.primary,
+              color: tokens.brandPrimary,
             ),
           ),
           const SizedBox(height: AppConstants.defaultPadding),
@@ -508,37 +503,37 @@ class _FindRideScreenState extends State<FindRideScreen> {
             'Find Your Next Commute',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: tokens.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Enter your pickup and destination locations above to discover verified, friendly carpools heading your way.',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.textSecondary, height: 1.4),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: tokens.textSecondary,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: AppConstants.defaultPadding),
           Container(
             padding: const EdgeInsets.all(AppConstants.defaultPadding),
             decoration: BoxDecoration(
-              color: AppColors.secondaryLight,
+              color: tokens.secondarySoft,
               borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-              border: Border.all(
-                color: AppColors.secondary.withValues(alpha: 0.25),
-              ),
+              border: Border.all(color: secondaryColor.withValues(alpha: 0.28)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.eco_rounded, color: AppColors.secondary, size: 20),
-                SizedBox(width: 10),
+                Icon(Icons.eco_rounded, color: secondaryColor, size: 20),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Carpooling saves up to 50% on travel costs while cutting city traffic congestion and emissions.',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.secondary,
+                      color: tokens.onSecondarySoft,
                     ),
                   ),
                 ),
@@ -596,7 +591,8 @@ class _FindRideScreenState extends State<FindRideScreen> {
         return EmptyStateView(
           icon: Icons.history_toggle_off_rounded,
           title: 'Rides Already Departed',
-          description: 'All carpools scheduled for today have already left. Please select a future date or search tomorrow.',
+          description:
+              'All carpools scheduled for today have already left. Please select a future date or search tomorrow.',
           actionText: 'Search Tomorrow',
           onActionPressed: () {
             setState(() {

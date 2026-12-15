@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 
 /// Top Header component displaying user greeting, profile avatar, and notification bell.
@@ -28,6 +28,8 @@ class DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Row(
       children: [
         // Profile Avatar with tap action
@@ -39,15 +41,15 @@ class DashboardHeader extends StatelessWidget {
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary, width: 2),
+              border: Border.all(color: tokens.brandPrimary, width: 2),
             ),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 22,
-              backgroundColor: AppColors.primaryLight,
+              backgroundColor: tokens.primarySoft,
               child: Text(
                 'RS',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: tokens.brandPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
@@ -65,16 +67,18 @@ class DashboardHeader extends StatelessWidget {
               Text(
                 _getGreeting(),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: tokens.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 userName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: tokens.textPrimary,
                 ),
               ),
             ],
@@ -86,7 +90,7 @@ class DashboardHeader extends StatelessWidget {
           children: [
             IconButton(
               icon: const Icon(Icons.notifications_outlined, size: 26),
-              color: AppColors.textPrimary,
+              color: tokens.textPrimary,
               tooltip: 'Notifications',
               onPressed: () {
                 Navigator.pushNamed(context, AppRoutes.notifications);
@@ -98,8 +102,8 @@ class DashboardHeader extends StatelessWidget {
               child: Container(
                 width: 9,
                 height: 9,
-                decoration: const BoxDecoration(
-                  color: AppColors.error,
+                decoration: BoxDecoration(
+                  color: tokens.error,
                   shape: BoxShape.circle,
                 ),
               ),

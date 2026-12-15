@@ -1,3 +1,7 @@
+import 'local_storage_stub.dart'
+    if (dart.library.io) 'local_storage_io.dart'
+    if (dart.library.js_interop) 'local_storage_web.dart';
+
 /// Centralized Storage service contract for managing local persistence (e.g. tokens, preferences).
 abstract class StorageService {
   Future<void> setString(String key, String value);
@@ -10,7 +14,14 @@ abstract class StorageService {
   Future<void> clear();
 }
 
-/// In-memory placeholder implementation of [StorageService] ready for shared_preferences/flutter_secure_storage.
+/// Creates a lightweight, platform-appropriate persistent [StorageService].
+///
+/// Uses local JSON file storage on mobile/desktop (`dart:io`) and browser
+/// `localStorage` on Flutter Web (`dart:js_interop`), falling back safely to
+/// in-memory storage if platform persistence is unavailable.
+StorageService createLocalStorageService() => createPlatformStorageService();
+
+/// In-memory implementation of [StorageService] for tests and ephemeral sessions.
 class InMemoryStorageService implements StorageService {
   final Map<String, dynamic> _storage = {};
 

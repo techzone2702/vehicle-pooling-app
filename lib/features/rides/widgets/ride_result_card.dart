@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -19,6 +20,7 @@ class RideResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
     final driverName = ride.driverName ?? 'Verified Driver';
     final driverRating = ride.driverRating ?? 4.8;
     final vehicleInfo = ride.vehicleInfo ?? 'Sedan • Verified';
@@ -26,14 +28,12 @@ class RideResultCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: AppConstants.defaultPadding),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.12),
-        ),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: tokens.shadow,
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -50,12 +50,12 @@ class RideResultCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.primaryLight,
+                  backgroundColor: tokens.primarySoft,
                   child: Text(
                     driverName.isNotEmpty ? driverName[0].toUpperCase() : 'D',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                       fontSize: 16,
                     ),
                   ),
@@ -69,44 +69,51 @@ class RideResultCard extends StatelessWidget {
                         driverName,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
-                      Row(
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 4,
                         children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 15,
-                            color: Color(0xFFFFB300),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 15,
+                                color: Color(0xFFFFB300),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                driverRating.toStringAsFixed(1),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: tokens.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 3),
-                          Text(
-                            driverRating.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
+                              color: tokens.primarySoft,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Verified Driver',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primaryDark,
+                                color: tokens.onPrimarySoft,
                               ),
                             ),
                           ),
@@ -115,6 +122,7 @@ class RideResultCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -122,14 +130,14 @@ class RideResultCard extends StatelessWidget {
                       Formatters.formatCurrency(ride.pricePerSeat),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+                        color: tokens.brandPrimary,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'per passenger',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: tokens.textSecondary,
                       ),
                     ),
                   ],
@@ -145,21 +153,21 @@ class RideResultCard extends StatelessWidget {
               children: [
                 Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.trip_origin_rounded,
                       size: 16,
-                      color: AppColors.primary,
+                      color: tokens.brandPrimary,
                     ),
                     Container(
                       width: 1.5,
                       height: 24,
-                      color: AppColors.border,
+                      color: tokens.border,
                       margin: const EdgeInsets.symmetric(vertical: 2),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.location_on_rounded,
                       size: 16,
-                      color: AppColors.error,
+                      color: tokens.error,
                     ),
                   ],
                 ),
@@ -172,7 +180,7 @@ class RideResultCard extends StatelessWidget {
                         ride.source,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -182,7 +190,7 @@ class RideResultCard extends StatelessWidget {
                         ride.destination,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: tokens.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -199,43 +207,43 @@ class RideResultCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
+                color: tokens.surfaceSubtle,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.schedule_rounded,
                     size: 14,
-                    color: AppColors.textSecondary,
+                    color: tokens.textSecondary,
                   ),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       '${Formatters.formatDate(ride.departureTime)}, ${Formatters.formatTime(ride.departureTime)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: tokens.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     Icons.directions_car_rounded,
                     size: 14,
-                    color: AppColors.textSecondary,
+                    color: tokens.textSecondary,
                   ),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
                       vehicleInfo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
+                        color: tokens.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -251,49 +259,59 @@ class RideResultCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ride.availableSeats > 1
-                        ? AppColors.primaryLight
-                        : const Color(0xFFFFF3E0),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.airline_seat_recline_normal_rounded,
-                        size: 14,
-                        color: ride.availableSeats > 1
-                            ? AppColors.primary
-                            : Colors.orange.shade800,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ride.availableSeats > 1
+                          ? tokens.primarySoft
+                          : tokens.warningSoft,
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusPill,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${ride.availableSeats} ${ride.availableSeats == 1 ? 'seat' : 'seats'} left',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.airline_seat_recline_normal_rounded,
+                          size: 14,
                           color: ride.availableSeats > 1
-                              ? AppColors.primaryDark
-                              : Colors.orange.shade800,
+                              ? tokens.brandPrimary
+                              : tokens.onWarningSoft,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${ride.availableSeats} ${ride.availableSeats == 1 ? 'seat' : 'seats'} left',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: ride.availableSeats > 1
+                                  ? tokens.onPrimarySoft
+                                  : tokens.onWarningSoft,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 OutlinedButton.icon(
                   onPressed: onViewDetails ?? () => _showRideDetails(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
+                    foregroundColor: tokens.brandPrimary,
+                    side: BorderSide(color: tokens.brandPrimary),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 6,
                     ),
+                    minimumSize: const Size(0, 38),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
                         AppConstants.borderRadius,
@@ -331,14 +349,19 @@ class RideResultCard extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (bottomSheetContext) {
+        final tokens = bottomSheetContext.appColors;
+        final secondaryColor = Theme.of(bottomSheetContext).colorScheme.secondary;
+
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (modalContext, setModalState) {
             final dynamicTotalFare = ride.pricePerSeat * requestedSeats;
 
             return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              decoration: BoxDecoration(
+                color: tokens.surfaceElevated,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppConstants.radiusXl),
+                ),
               ),
               padding: const EdgeInsets.symmetric(
                 horizontal: AppConstants.largePadding,
@@ -356,7 +379,7 @@ class RideResultCard extends StatelessWidget {
                           width: 40,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: AppColors.border,
+                            color: tokens.border,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -369,14 +392,14 @@ class RideResultCard extends StatelessWidget {
                         style: Theme.of(bottomSheetContext).textTheme.titleLarge
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: tokens.textPrimary,
                             ),
                       ),
                       const SizedBox(height: AppConstants.smallPadding),
                       Text(
                         'Review journey route, vehicle specifications, and driver details before joining.',
                         style: Theme.of(bottomSheetContext).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.textSecondary),
+                            ?.copyWith(color: tokens.textSecondary),
                       ),
 
                       const SizedBox(height: AppConstants.defaultPadding),
@@ -387,20 +410,20 @@ class RideResultCard extends StatelessWidget {
                           AppConstants.defaultPadding,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundLight,
+                          color: tokens.surfaceSubtle,
                           borderRadius: BorderRadius.circular(
                             AppConstants.borderRadius,
                           ),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: tokens.border),
                         ),
                         child: Column(
                           children: [
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.trip_origin_rounded,
                                   size: 16,
-                                  color: AppColors.primary,
+                                  color: tokens.brandPrimary,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -408,19 +431,19 @@ class RideResultCard extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Pickup Point',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textSecondary,
+                                          color: tokens.textSecondary,
                                         ),
                                       ),
                                       Text(
                                         ride.source,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
+                                          color: tokens.textPrimary,
                                         ),
                                       ),
                                     ],
@@ -431,10 +454,10 @@ class RideResultCard extends StatelessWidget {
                             const Divider(height: 20),
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.location_on_rounded,
                                   size: 16,
-                                  color: AppColors.error,
+                                  color: tokens.error,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -442,19 +465,19 @@ class RideResultCard extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Drop-off Destination',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textSecondary,
+                                          color: tokens.textSecondary,
                                         ),
                                       ),
                                       Text(
                                         ride.destination,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
+                                          color: tokens.textPrimary,
                                         ),
                                       ),
                                     ],
@@ -473,6 +496,7 @@ class RideResultCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: _buildDetailTile(
+                              bottomSheetContext,
                               icon: Icons.calendar_today_rounded,
                               label: 'Departure Date',
                               value: Formatters.formatDate(ride.departureTime),
@@ -481,6 +505,7 @@ class RideResultCard extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildDetailTile(
+                              bottomSheetContext,
                               icon: Icons.access_time_rounded,
                               label: 'Departure Time',
                               value: Formatters.formatTime(ride.departureTime),
@@ -493,6 +518,7 @@ class RideResultCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: _buildDetailTile(
+                              bottomSheetContext,
                               icon: Icons.airline_seat_recline_normal_rounded,
                               label: 'Available Seats',
                               value:
@@ -502,6 +528,7 @@ class RideResultCard extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildDetailTile(
+                              bottomSheetContext,
                               icon: Icons.payments_outlined,
                               label: 'Fare Per Seat',
                               value: Formatters.formatCurrency(
@@ -515,6 +542,7 @@ class RideResultCard extends StatelessWidget {
                       const SizedBox(height: 10),
 
                       _buildDetailTile(
+                        bottomSheetContext,
                         icon: Icons.directions_car_rounded,
                         label: 'Vehicle Specifications',
                         value:
@@ -525,6 +553,7 @@ class RideResultCard extends StatelessWidget {
                           ride.notes!.trim().isNotEmpty) ...[
                         const SizedBox(height: 10),
                         _buildDetailTile(
+                          bottomSheetContext,
                           icon: Icons.chat_bubble_outline_rounded,
                           label: 'Driver Instructions',
                           value: ride.notes!.trim(),
@@ -540,29 +569,29 @@ class RideResultCard extends StatelessWidget {
                             AppConstants.defaultPadding,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryLight,
+                            color: tokens.secondarySoft,
                             borderRadius: BorderRadius.circular(
                               AppConstants.borderRadius,
                             ),
                             border: Border.all(
-                              color: AppColors.secondary.withValues(alpha: 0.3),
+                              color: secondaryColor.withValues(alpha: 0.3),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.person_pin_circle_outlined,
-                                color: AppColors.secondary,
+                                color: secondaryColor,
                                 size: 20,
                               ),
-                              SizedBox(width: 10),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'You offered this ride. You cannot request to join your own ride.',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.secondary,
+                                    color: tokens.onSecondarySoft,
                                   ),
                                 ),
                               ),
@@ -575,29 +604,29 @@ class RideResultCard extends StatelessWidget {
                             AppConstants.defaultPadding,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.12),
+                            color: tokens.errorSoft,
                             borderRadius: BorderRadius.circular(
                               AppConstants.borderRadius,
                             ),
                             border: Border.all(
-                              color: AppColors.error.withValues(alpha: 0.3),
+                              color: tokens.error.withValues(alpha: 0.3),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.block_rounded,
-                                color: AppColors.error,
+                                color: tokens.error,
                                 size: 20,
                               ),
-                              SizedBox(width: 10),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'This ride is fully booked. No seats are currently available.',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.error,
+                                    color: tokens.onErrorSoft,
                                   ),
                                 ),
                               ),
@@ -610,29 +639,29 @@ class RideResultCard extends StatelessWidget {
                             AppConstants.defaultPadding,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.warning.withValues(alpha: 0.15),
+                            color: tokens.warningSoft,
                             borderRadius: BorderRadius.circular(
                               AppConstants.borderRadius,
                             ),
                             border: Border.all(
-                              color: AppColors.warning.withValues(alpha: 0.4),
+                              color: tokens.warning.withValues(alpha: 0.4),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.hourglass_top_rounded,
-                                color: AppColors.warning,
+                                color: tokens.onWarningSoft,
                                 size: 20,
                               ),
-                              SizedBox(width: 10),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'You already have a pending join request for this ride. Track its status under Bookings.',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.warning,
+                                    color: tokens.onWarningSoft,
                                   ),
                                 ),
                               ),
@@ -646,25 +675,23 @@ class RideResultCard extends StatelessWidget {
                             AppConstants.defaultPadding,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primaryLight.withValues(
-                              alpha: 0.4,
-                            ),
+                            color: tokens.primarySoft.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(
                               AppConstants.borderRadius,
                             ),
                             border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.25),
+                              color: tokens.brandPrimary.withValues(alpha: 0.28),
                             ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Select Required Seats',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
+                                  color: tokens.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -685,33 +712,33 @@ class RideResultCard extends StatelessWidget {
                                       height: 36,
                                       decoration: BoxDecoration(
                                         color: requestedSeats > 1
-                                            ? Colors.white
-                                            : AppColors.border.withValues(
-                                                alpha: 0.3,
-                                              ),
+                                            ? Theme.of(
+                                                bottomSheetContext,
+                                              ).colorScheme.surface
+                                            : tokens.surfaceSubtle,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: requestedSeats > 1
-                                              ? AppColors.primary
-                                              : AppColors.border,
+                                              ? tokens.brandPrimary
+                                              : tokens.border,
                                         ),
                                       ),
                                       child: Icon(
                                         Icons.remove,
                                         size: 18,
                                         color: requestedSeats > 1
-                                            ? AppColors.primary
-                                            : AppColors.textMuted,
+                                            ? tokens.brandPrimary
+                                            : tokens.textMuted,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 16),
                                   Text(
                                     '$requestedSeats',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.textPrimary,
+                                      color: tokens.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(width: 16),
@@ -731,17 +758,17 @@ class RideResultCard extends StatelessWidget {
                                       decoration: BoxDecoration(
                                         color:
                                             requestedSeats < ride.availableSeats
-                                            ? Colors.white
-                                            : AppColors.border.withValues(
-                                                alpha: 0.3,
-                                              ),
+                                            ? Theme.of(
+                                                bottomSheetContext,
+                                              ).colorScheme.surface
+                                            : tokens.surfaceSubtle,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color:
                                               requestedSeats <
                                                   ride.availableSeats
-                                              ? AppColors.primary
-                                              : AppColors.border,
+                                              ? tokens.brandPrimary
+                                              : tokens.border,
                                         ),
                                       ),
                                       child: Icon(
@@ -749,17 +776,17 @@ class RideResultCard extends StatelessWidget {
                                         size: 18,
                                         color:
                                             requestedSeats < ride.availableSeats
-                                            ? AppColors.primary
-                                            : AppColors.textMuted,
+                                            ? tokens.brandPrimary
+                                            : tokens.textMuted,
                                       ),
                                     ),
                                   ),
                                   const Spacer(),
                                   Text(
                                     'Max: ${ride.availableSeats} seat${ride.availableSeats > 1 ? "s" : ""}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textSecondary,
+                                      color: tokens.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -773,29 +800,29 @@ class RideResultCard extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Total Fare Calculation',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textSecondary,
+                                          color: tokens.textSecondary,
                                         ),
                                       ),
                                       Text(
                                         '$requestedSeats seat${requestedSeats > 1 ? "s" : ""} × ₹${ride.pricePerSeat.toStringAsFixed(0)}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.textPrimary,
+                                          color: tokens.textPrimary,
                                         ),
                                       ),
                                     ],
                                   ),
                                   Text(
                                     Formatters.formatCurrency(dynamicTotalFare),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
+                                      color: tokens.brandPrimary,
                                     ),
                                   ),
                                 ],
@@ -865,6 +892,8 @@ class RideResultCard extends StatelessWidget {
     required int requestedSeats,
     required double totalFare,
   }) {
+    final tokens = context.appColors;
+
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -872,20 +901,22 @@ class RideResultCard extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.borderRadius),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.check_circle_rounded,
-                color: AppColors.primary,
+                color: tokens.brandPrimary,
                 size: 26,
               ),
-              SizedBox(width: 10),
-              Text(
-                'Request Sent!',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Request Sent!',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: tokens.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -896,18 +927,18 @@ class RideResultCard extends StatelessWidget {
             children: [
               Text(
                 'Your join request for $requestedSeats seat${requestedSeats > 1 ? "s" : ""} (${Formatters.formatCurrency(totalFare)}) has been sent to ${ride.driverName ?? "the driver"}.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.textSecondary,
+                  color: tokens.textSecondary,
                   height: 1.4,
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'You will receive updates once the driver accepts or rejects your request. You can monitor request statuses anytime in your Bookings tab.',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textSecondary,
+                  color: tokens.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -938,22 +969,25 @@ class RideResultCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailTile({
+  Widget _buildDetailTile(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required String value,
   }) {
+    final tokens = context.appColors;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.backgroundLight,
+        color: tokens.surfaceSubtle,
         borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: tokens.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.primary),
+          Icon(icon, size: 16, color: tokens.brandPrimary),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -961,18 +995,15 @@ class RideResultCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 11, color: tokens.textSecondary),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: tokens.textPrimary,
                   ),
                 ),
               ],

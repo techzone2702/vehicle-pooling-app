@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/utils/app_routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -42,21 +42,9 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
   void _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: _selectedDate,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 30)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null) {
@@ -68,17 +56,17 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.appColors;
+
     return Container(
       padding: const EdgeInsets.all(AppConstants.defaultPadding),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.12),
-        ),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppConstants.radiusLg),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: tokens.shadow,
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -89,17 +77,21 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.saved_search_rounded,
-                color: AppColors.primary,
+                color: tokens.brandPrimary,
                 size: 20,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Quick Ride Search',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  'Quick Ride Search',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: tokens.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -114,17 +106,19 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
                   children: [
                     // Leaving From
                     _buildInputField(
+                      context,
                       controller: _leavingFromController,
                       icon: Icons.my_location_rounded,
-                      iconColor: AppColors.primary,
+                      iconColor: tokens.brandPrimary,
                       hintText: 'Leaving From',
                     ),
                     const Divider(height: 12),
                     // Going To
                     _buildInputField(
+                      context,
                       controller: _goingToController,
                       icon: Icons.location_on_rounded,
-                      iconColor: AppColors.error,
+                      iconColor: tokens.error,
                       hintText: 'Going To',
                     ),
                   ],
@@ -134,7 +128,7 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
               IconButton(
                 onPressed: _swapLocations,
                 icon: const Icon(Icons.swap_vert_rounded),
-                color: AppColors.primary,
+                color: tokens.brandPrimary,
                 tooltip: 'Swap locations',
               ),
             ],
@@ -149,44 +143,44 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
+                color: tokens.surfaceSubtle,
                 borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: tokens.border),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_rounded,
                     size: 18,
-                    color: AppColors.textSecondary,
+                    color: tokens.textSecondary,
                   ),
                   const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Travel Date',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: AppColors.textSecondary.withValues(alpha: 0.8),
-                          fontWeight: FontWeight.w500,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Travel Date',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: tokens.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      Text(
-                        Formatters.formatDate(_selectedDate),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                        Text(
+                          Formatters.formatDate(_selectedDate),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: tokens.textPrimary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const Spacer(),
-                  const Icon(
-                    Icons.arrow_drop_down,
-                    color: AppColors.textSecondary,
-                  ),
+                  Icon(Icons.arrow_drop_down, color: tokens.textSecondary),
                 ],
               ),
             ),
@@ -215,12 +209,15 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
     );
   }
 
-  Widget _buildInputField({
+  Widget _buildInputField(
+    BuildContext context, {
     required TextEditingController controller,
     required IconData icon,
     required Color iconColor,
     required String hintText,
   }) {
+    final tokens = context.appColors;
+
     return Row(
       children: [
         Icon(icon, size: 18, color: iconColor),
@@ -228,9 +225,14 @@ class _QuickSearchCardState extends State<QuickSearchCard> {
         Expanded(
           child: TextField(
             controller: controller,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: tokens.textPrimary,
+            ),
             decoration: InputDecoration(
               isDense: true,
+              filled: false,
               hintText: hintText,
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
