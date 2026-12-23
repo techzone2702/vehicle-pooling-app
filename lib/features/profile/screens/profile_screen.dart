@@ -4,389 +4,368 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme_extensions.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/utils/app_routes.dart';
+import '../../../core/widgets/empty_state_view.dart';
+import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/responsive_layout.dart';
+import '../../../models/user_model.dart';
+import '../../../models/vehicle_model.dart';
+import '../../vehicle/services/vehicle_service.dart';
+import '../services/profile_service.dart';
+import '../widgets/account_tools_card.dart';
+import '../widgets/appearance_settings_card.dart';
+import '../widgets/edit_profile_sheet.dart';
+import '../widgets/personal_info_card.dart';
+import '../widgets/profile_header_card.dart';
+import '../widgets/vehicle_summary_card.dart';
 
-/// Screen displaying user profile details, activity statistics,
-/// theme appearance preferences, and quick shortcuts to mobility tools.
-class ProfileScreen extends StatelessWidget {
+/// Displays the signed-in user's profile, personal details, registered vehicles,
+/// appearance settings, and shortcuts to active account/mobility screens.
+class ProfileScreen extends StatefulWidget {
   final bool isTab;
+  final String userId;
+  final ProfileService? profileService;
+  final VehicleService? vehicleService;
 
-  const ProfileScreen({super.key, this.isTab = false});
+  const ProfileScreen({
+    super.key,
+    this.isTab = false,
+    this.userId = 'u_1',
+    this.profileService,
+    this.vehicleService,
+  });
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late final ProfileService _profileService;
+  late final VehicleService _vehicleService;
+
+  UserModel? _user;
+  bool _isLoadingProfile = true;
+  String? _profileError;
+
+  List<VehicleModel> _vehicles = const [];
+  bool _isLoadingVehicles = true;
+  String? _vehicleError;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileService =
+        widget.profileService ?? PlaceholderProfileService.instance;
+    _vehicleService =
+        widget.vehicleService ?? PlaceholderVehicleService.instance;
+    _loadAll();
+  }
+
+  Future<void> _loadAll({bool showLoading = true}) async {
+    await Future.wait([
+      _loadProfile(showLoading: showLoading),
+      _loadVehicles(showLoading: showLoading),
+    ]);
+  }
+
+  Future<void> _loadProfile({bool showLoading = true}) async {
+    if (showLoading && mounted) {
+      setState(() {
+        _isLoadingProfile = true;
+        _profileError = null;
+      });
+    }
+
+    try {
+      final profile = await _profileService.getUserProfile(widget.userId);
+      if (!mounted) return;
+      setState(() {
+        _user = profile;
+        _isLoadingProfile = false;
+        _profileError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingProfile = false;
+        _profileError = 'Unable to load your profile right now.';
+      });
+    }
+  }
+
+  Future<void> _loadVehicles({bool showLoading = true}) async {
+    if (showLoading && mounted) {
+      setState(() {
+        _isLoadingVehicles = true;
+        _vehicleError = null;
+      });
+    }
+
+    try {
+      final vehicles = await _vehicleService.getVehiclesForUser(widget.userId);
+      if (!mounted) return;
+      setState(() {
+        _vehicles = vehicles;
+        _isLoadingVehicles = false;
+        _vehicleError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingVehicles = false;
+        _vehicleError = 'Could not load registered vehicles.';
+      });
+    }
+  }
+
+  Future<void> _openEditProfile() async {
+    final currentUser = _user;
+    if (currentUser == null) return;
+
+    final updated = await EditProfileSheet.show(
+      context,
+      user: currentUser,
+      onSave: _profileService.updateProfile,
+    );
+
+    if (updated == null || !mounted) return;
+
+    setState(() {
+      _user = updated;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Profile updated successfully'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _openVehicles() async {
+    await Navigator.pushNamed(context, AppRoutes.vehicles);
+    if (!mounted) return;
+    await _loadVehicles(showLoading: false);
+  }
+
+  bool _isProfileIncomplete(UserModel user) {
+    return user.name.trim().isEmpty && user.email.trim().isEmpty;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.appColors;
     final themeController = ThemeScope.maybeOf(context);
     final activeMode = themeController?.themeMode ?? ThemeMode.system;
     final horizontalPad = ResponsiveLayout.horizontalPadding(context);
+    final isExpanded = ResponsiveLayout.isExpanded(context);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Profile'),
-        automaticallyImplyLeading: !isTab,
+        automaticallyImplyLeading: !widget.isTab,
       ),
       body: SafeArea(
         child: ResponsiveContentContainer(
-          child: SingleChildScrollView(
+          maxWidth: isExpanded
+              ? AppConstants.maxWideContentWidth
+              : AppConstants.maxContentWidth,
+          child: _buildBody(context, activeMode, themeController, horizontalPad),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    ThemeMode activeMode,
+    ThemeController? themeController,
+    double horizontalPad,
+  ) {
+    if (_isLoadingProfile && _user == null) {
+      return const LoadingIndicator(message: 'Loading your profile...');
+    }
+
+    if (_profileError != null && _user == null) {
+      return _ProfileErrorState(
+        message: _profileError!,
+        onRetry: _loadAll,
+        appearanceCard: AppearanceSettingsCard(
+          activeMode: activeMode,
+          onModeSelected: (mode) => themeController?.setThemeMode(mode),
+        ),
+        horizontalPadding: horizontalPad,
+      );
+    }
+
+    final user = _user!;
+    final isMissingDetails = _isProfileIncomplete(user);
+
+    final profileColumnChildren = <Widget>[
+      if (isMissingDetails)
+        Card(
+          margin: EdgeInsets.zero,
+          child: EmptyStateView(
+            icon: Icons.person_outline_rounded,
+            title: 'Complete your profile',
+            description:
+                'Add your name and contact details so drivers and co-riders know who they are travelling with.',
+            actionText: 'Edit Profile',
+            onActionPressed: _openEditProfile,
+          ),
+        )
+      else ...[
+        ProfileHeaderCard(
+          user: user,
+          onEditProfile: _openEditProfile,
+        ),
+        const SizedBox(height: AppConstants.defaultPadding),
+        PersonalInfoCard(
+          user: user,
+          onEdit: _openEditProfile,
+        ),
+      ],
+    ];
+
+    final settingsColumnChildren = <Widget>[
+      VehicleSummaryCard(
+        vehicles: _vehicles,
+        isLoading: _isLoadingVehicles,
+        errorMessage: _vehicleError,
+        onManageVehicles: _openVehicles,
+        onRetry: _loadVehicles,
+      ),
+      const SizedBox(height: AppConstants.defaultPadding),
+      AppearanceSettingsCard(
+        activeMode: activeMode,
+        onModeSelected: (mode) => themeController?.setThemeMode(mode),
+      ),
+      const SizedBox(height: AppConstants.defaultPadding),
+      AccountToolsCard(
+        onReturnedFromVehicles: () => _loadVehicles(showLoading: false),
+      ),
+    ];
+
+    return RefreshIndicator(
+      onRefresh: () => _loadAll(showLoading: false),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final useTwoColumns = constraints.maxWidth >= 760;
+
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
               horizontal: horizontalPad,
               vertical: AppConstants.defaultPadding,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: AppConstants.spaceSm),
-                Center(
-                  child: CircleAvatar(
-                    radius: 48,
-                    backgroundColor: tokens.primarySoft,
+            child: useTwoColumns
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: profileColumnChildren,
+                        ),
+                      ),
+                      const SizedBox(width: AppConstants.defaultPadding),
+                      Expanded(
+                        flex: 6,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: settingsColumnChildren,
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ...profileColumnChildren,
+                      const SizedBox(height: AppConstants.defaultPadding),
+                      ...settingsColumnChildren,
+                      const SizedBox(height: AppConstants.spaceMd),
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ProfileErrorState extends StatelessWidget {
+  final String message;
+  final Future<void> Function({bool showLoading}) onRetry;
+  final Widget appearanceCard;
+  final double horizontalPadding;
+
+  const _ProfileErrorState({
+    required this.message,
+    required this.onRetry,
+    required this.appearanceCard,
+    required this.horizontalPadding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.appColors;
+    final theme = Theme.of(context);
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: AppConstants.largePadding,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(AppConstants.largePadding),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: tokens.errorSoft,
                     child: Icon(
-                      Icons.person,
-                      size: 52,
-                      color: tokens.brandPrimary,
+                      Icons.error_outline_rounded,
+                      size: 32,
+                      color: tokens.onErrorSoft,
                     ),
                   ),
-                ),
-                const SizedBox(height: AppConstants.defaultPadding),
-                Text(
-                  'Rahul Sharma',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: AppConstants.spaceXs),
-                Text(
-                  'rahul.sharma@example.com',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
-                ),
-                const SizedBox(height: AppConstants.largePadding),
-
-                // Activity Statistics
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppConstants.defaultPadding,
-                    horizontal: AppConstants.smallPadding,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-                    border: Border.all(color: tokens.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      Expanded(child: _buildStatItem(context, '4.9 ★', 'Rating')),
-                      SizedBox(
-                        height: 36,
-                        child: VerticalDivider(color: tokens.divider),
-                      ),
-                      Expanded(child: _buildStatItem(context, '18', 'Offered')),
-                      SizedBox(
-                        height: 36,
-                        child: VerticalDivider(color: tokens.divider),
-                      ),
-                      Expanded(child: _buildStatItem(context, '12', 'Booked')),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppConstants.defaultPadding),
-
-                // Verification Badge Card
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: tokens.primarySoft,
-                      child: Icon(
-                        Icons.verified_user_outlined,
-                        color: tokens.brandPrimary,
-                      ),
+                  const SizedBox(height: AppConstants.defaultPadding),
+                  Text(
+                    'Unable to Load Profile',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
                     ),
-                    title: const Text('Identity Verified'),
-                    subtitle: const Text('Government ID verified'),
-                    trailing: Icon(Icons.check_circle, color: tokens.success),
                   ),
-                ),
-                const SizedBox(height: AppConstants.defaultPadding),
-
-                // Appearance / Theme Mode Selector Card
-                _ThemePreferenceCard(
-                  activeMode: activeMode,
-                  onModeSelected: (mode) {
-                    themeController?.setThemeMode(mode);
-                  },
-                ),
-                const SizedBox(height: AppConstants.defaultPadding),
-
-                // Account & Mobility Shortcuts
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppConstants.defaultPadding,
-                          AppConstants.defaultPadding,
-                          AppConstants.defaultPadding,
-                          AppConstants.spaceSm,
-                        ),
-                        child: Text(
-                          'Account & Mobility Tools',
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(color: tokens.textPrimary),
-                        ),
-                      ),
-                      _buildNavTile(
-                        context,
-                        icon: Icons.directions_car_outlined,
-                        title: 'My Vehicles',
-                        subtitle: 'Manage registered vehicles and seats',
-                        routeName: AppRoutes.vehicles,
-                      ),
-                      const Divider(height: 1, indent: 56),
-                      _buildNavTile(
-                        context,
-                        icon: Icons.notifications_outlined,
-                        title: 'Notifications',
-                        subtitle: 'Ride updates and booking alerts',
-                        routeName: AppRoutes.notifications,
-                      ),
-                      const Divider(height: 1, indent: 56),
-                      _buildNavTile(
-                        context,
-                        icon: Icons.chat_bubble_outline_rounded,
-                        title: 'Ride Discussion',
-                        subtitle: 'Messages with drivers and passengers',
-                        routeName: AppRoutes.chat,
-                      ),
-                      const Divider(height: 1, indent: 56),
-                      _buildNavTile(
-                        context,
-                        icon: Icons.map_outlined,
-                        title: 'Route & Map',
-                        subtitle: 'Preview pickup routes and map view',
-                        routeName: AppRoutes.map,
-                      ),
-                    ],
+                  const SizedBox(height: AppConstants.smallPadding),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppConstants.largePadding),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatItem(BuildContext context, String value, String label) {
-    final tokens = context.appColors;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: tokens.brandPrimary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildNavTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String routeName,
-  }) {
-    final tokens = context.appColors;
-    return ListTile(
-      leading: Icon(icon, color: tokens.brandPrimary),
-      title: Text(
-        title,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(subtitle),
-      trailing: Icon(Icons.chevron_right_rounded, color: tokens.textMuted),
-      onTap: () => Navigator.pushNamed(context, routeName),
-    );
-  }
-}
-
-class _ThemePreferenceCard extends StatelessWidget {
-  final ThemeMode activeMode;
-  final ValueChanged<ThemeMode> onModeSelected;
-
-  const _ThemePreferenceCard({
-    required this.activeMode,
-    required this.onModeSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.appColors;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppConstants.defaultPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: tokens.primarySoft,
-                  child: Icon(
-                    Icons.palette_outlined,
-                    size: 18,
-                    color: tokens.brandPrimary,
+                  const SizedBox(height: AppConstants.defaultPadding),
+                  ElevatedButton.icon(
+                    key: const ValueKey('profile_retry_button'),
+                    onPressed: () => onRetry(showLoading: true),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Try Again'),
                   ),
-                ),
-                const SizedBox(width: AppConstants.spaceMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Appearance',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        'Choose Light, Dark, or follow System theme',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppConstants.defaultPadding),
-            Row(
-              children: [
-                Expanded(
-                  child: _ThemeOptionButton(
-                    key: const ValueKey('theme_option_system'),
-                    label: 'System',
-                    icon: Icons.brightness_auto_rounded,
-                    isSelected: activeMode == ThemeMode.system,
-                    onTap: () => onModeSelected(ThemeMode.system),
-                  ),
-                ),
-                const SizedBox(width: AppConstants.spaceSm),
-                Expanded(
-                  child: _ThemeOptionButton(
-                    key: const ValueKey('theme_option_light'),
-                    label: 'Light',
-                    icon: Icons.light_mode_rounded,
-                    isSelected: activeMode == ThemeMode.light,
-                    onTap: () => onModeSelected(ThemeMode.light),
-                  ),
-                ),
-                const SizedBox(width: AppConstants.spaceSm),
-                Expanded(
-                  child: _ThemeOptionButton(
-                    key: const ValueKey('theme_option_dark'),
-                    label: 'Dark',
-                    icon: Icons.dark_mode_rounded,
-                    isSelected: activeMode == ThemeMode.dark,
-                    onTap: () => onModeSelected(ThemeMode.dark),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ThemeOptionButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ThemeOptionButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.appColors;
-    final bgColor = isSelected ? tokens.primarySoft : tokens.surfaceSubtle;
-    final borderColor = isSelected ? tokens.brandPrimary : tokens.border;
-    final fgColor = isSelected ? tokens.onPrimarySoft : tokens.textSecondary;
-
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: '$label theme',
-      child: Material(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(
-              vertical: AppConstants.spaceMd,
-              horizontal: AppConstants.spaceSm,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-              border: Border.all(
-                color: borderColor,
-                width: isSelected ? 1.6 : 1,
+                ],
               ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 20, color: fgColor),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: fgColor,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
           ),
-        ),
+          const SizedBox(height: AppConstants.defaultPadding),
+          appearanceCard,
+        ],
       ),
     );
   }

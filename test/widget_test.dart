@@ -175,7 +175,8 @@ void main() {
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
       expect(find.text('My Profile'), findsOneWidget);
-      expect(find.text('Identity Verified'), findsOneWidget);
+      expect(find.text('Personal Information'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
 
       // Tap 'Home' to return to Dashboard
       await tester.tap(find.text('Home'));

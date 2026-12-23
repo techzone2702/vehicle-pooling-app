@@ -8,22 +8,42 @@ abstract class ProfileService {
 
 /// Placeholder implementation of [ProfileService].
 class PlaceholderProfileService implements ProfileService {
-  @override
-  Future<UserModel> getUserProfile(String userId) async {
-    return UserModel(
-      id: userId,
-      name: 'John Doe',
-      email: 'john.doe@example.com',
-      phoneNumber: '+1 555-0199',
+  /// Shared singleton instance for app-wide in-memory persistence.
+  static final PlaceholderProfileService instance = PlaceholderProfileService();
+
+  final Map<String, UserModel> _profiles = {
+    'u_1': UserModel(
+      id: 'u_1',
+      name: 'Rahul Sharma',
+      email: 'rahul.sharma@example.com',
+      phoneNumber: '+91 98765 43210',
       rating: 4.85,
       totalRidesAsDriver: 14,
       totalRidesAsPassenger: 8,
-      createdAt: DateTime.now().subtract(const Duration(days: 90)),
+      createdAt: DateTime(2026, 8, 15),
+    ),
+  };
+
+  @override
+  Future<UserModel> getUserProfile(String userId) async {
+    return _profiles.putIfAbsent(
+      userId,
+      () => UserModel(
+        id: userId,
+        name: 'Rahul Sharma',
+        email: 'rahul.sharma@example.com',
+        phoneNumber: '+91 98765 43210',
+        rating: 4.85,
+        totalRidesAsDriver: 14,
+        totalRidesAsPassenger: 8,
+        createdAt: DateTime(2026, 8, 15),
+      ),
     );
   }
 
   @override
   Future<UserModel> updateProfile(UserModel user) async {
+    _profiles[user.id] = user;
     return user;
   }
 }
