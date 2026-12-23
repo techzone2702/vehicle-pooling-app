@@ -858,27 +858,39 @@ void main() {
     );
 
     testWidgets(
-      'BookingScreen renders Sent Requests and Booking History tabs with correct status badges',
+      'BookingScreen renders header, status filter chips, and booking cards with correct badges',
       (WidgetTester tester) async {
         await tester.pumpWidget(const MaterialApp(home: BookingScreen()));
         await tester.pumpAndSettle();
 
-        // Verify title and tabs
+        // Verify header and status filter chips
         expect(find.text('My Bookings'), findsOneWidget);
-        expect(find.text('Sent Requests'), findsOneWidget);
-        expect(find.text('Booking History'), findsOneWidget);
+        expect(
+          find.text('Track and manage your ride bookings'),
+          findsOneWidget,
+        );
+        expect(find.text('All (3)'), findsOneWidget);
+        expect(find.text('Pending (1)'), findsOneWidget);
+        expect(find.text('Accepted (1)'), findsOneWidget);
+        expect(find.text('Rejected (1)'), findsOneWidget);
 
         // Verify default mock requests for u_1
         expect(find.text('Pending'), findsWidgets);
         expect(find.text('Accepted'), findsWidgets);
+        expect(find.text('Rejected'), findsWidgets);
         expect(find.text('Cancel Request'), findsWidgets);
 
-        // Switch to Booking History tab
-        await tester.tap(find.text('Booking History'));
+        // Filter to Rejected bookings
+        final rejectedChip = find.byKey(
+          const ValueKey('booking_filter_rejected'),
+        );
+        await tester.ensureVisible(rejectedChip);
+        await tester.tap(rejectedChip);
         await tester.pumpAndSettle();
 
-        // History has rejected request book_p3
+        // Only rejected request book_p3 remains visible
         expect(find.text('Rejected'), findsWidgets);
+        expect(find.text('Cancel Request'), findsNothing);
       },
     );
 
